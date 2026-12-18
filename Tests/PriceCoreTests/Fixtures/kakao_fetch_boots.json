@@ -1,0 +1,869 @@
+{
+ "result": [
+  {
+   "id": "x75b80268",
+   "listing": {
+    "price": {
+     "type": "~b/o",
+     "amount": 1,
+     "currency": "divine"
+    },
+    "indexed": "2026-12-14T22:06:15Z",
+    "account": {
+     "name": "seller"
+    }
+   },
+   "item": {
+    "baseType": "사냥용 신발",
+    "rarity": "Rare",
+    "ilvl": 59,
+    "extended": {
+     "ev": 157,
+     "ev_aug": true,
+     "es": 60,
+     "es_aug": true,
+     "hashes": {
+      "explicit": [
+       [
+        "explicit.stat_53045048",
+        [
+         3
+        ]
+       ],
+       [
+        "explicit.stat_4052037485",
+        [
+         3
+        ]
+       ],
+       [
+        "explicit.stat_1999113824",
+        [
+         2
+        ]
+       ],
+       [
+        "explicit.stat_3639275092",
+        [
+         1
+        ]
+       ],
+       [
+        "explicit.stat_3325883026",
+        [
+         0
+        ]
+       ]
+      ]
+     }
+    },
+    "explicitMods": [
+     {
+      "description": "[Evasion|회피] +19",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_53045048",
+      "mods": [
+       {
+        "name": "님프의",
+        "tier": "P3",
+        "level": 16,
+        "magnitudes": [
+         {
+          "min": "11",
+          "max": "41"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[EnergyShield|에너지 보호막] 최대치 +10",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_4052037485",
+      "mods": [
+       {
+        "name": "님프의",
+        "tier": "P3",
+        "level": 16,
+        "magnitudes": [
+         {
+          "min": "9",
+          "max": "15"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Evasion|회피] 및 [EnergyShield|에너지 보호막] 56% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1999113824",
+      "mods": [
+       {
+        "name": "덧없는",
+        "tier": "P4",
+        "level": 46,
+        "magnitudes": [
+         {
+          "min": "56",
+          "max": "67"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Attributes|능력치] 요구사항 20% 감소",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_3639275092",
+      "mods": [
+       {
+        "name": "- 적격자",
+        "tier": "S4",
+        "level": 32,
+        "magnitudes": [
+         {
+          "min": "-20",
+          "max": "-20"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "1초마다 생명력 1.6 재생",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_3325883026",
+      "mods": [
+       {
+        "name": "- 도롱뇽",
+        "tier": "S8",
+        "magnitudes": [
+         {
+          "min": "1",
+          "max": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "properties": [
+     {
+      "name": "장화",
+      "values": [],
+      "displayMode": 0,
+      "type": 109
+     },
+     {
+      "name": "[Evasion|회피]",
+      "values": [
+       [
+        "131",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 17
+     },
+     {
+      "name": "[EnergyShield|에너지 보호막]",
+      "values": [
+       [
+        "50",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 18
+     }
+    ]
+   }
+  },
+  {
+   "id": "x20de6385",
+   "listing": {
+    "price": {
+     "type": "~price",
+     "amount": 1,
+     "currency": "divine"
+    },
+    "indexed": "2026-12-13T19:07:45Z",
+    "account": {
+     "name": "seller"
+    }
+   },
+   "item": {
+    "baseType": "사냥용 신발",
+    "rarity": "Rare",
+    "ilvl": 47,
+    "extended": {
+     "ev": 78,
+     "ev_aug": true,
+     "es": 26,
+     "es_aug": true,
+     "hashes": {
+      "explicit": [
+       [
+        "explicit.stat_1050105434",
+        [
+         3
+        ]
+       ],
+       [
+        "explicit.stat_4220027924",
+        [
+         1
+        ]
+       ],
+       [
+        "explicit.stat_915769802",
+        [
+         2
+        ]
+       ],
+       [
+        "explicit.stat_2160282525",
+        [
+         0
+        ]
+       ]
+      ]
+     }
+    },
+    "explicitMods": [
+     {
+      "description": "마나 최대치 +74",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1050105434",
+      "mods": [
+       {
+        "name": "물색",
+        "tier": "P4",
+        "level": 38,
+        "magnitudes": [
+         {
+          "min": "65",
+          "max": "79"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Resistances|냉기] 저항 +13%",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_4220027924",
+      "mods": [
+       {
+        "name": "- 펭귄",
+        "tier": "S7",
+        "level": 14,
+        "magnitudes": [
+         {
+          "min": "11",
+          "max": "15"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[StunThreshold|기절 한계치] +103",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_915769802",
+      "mods": [
+       {
+        "name": "- 화강암 피부",
+        "tier": "S6",
+        "level": 36,
+        "magnitudes": [
+         {
+          "min": "98",
+          "max": "124"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "플레이어에게 적용되는 [Freeze|동결] 지속시간 45% 감소",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_2160282525",
+      "mods": [
+       {
+        "name": "- 동결 해제",
+        "tier": "S4",
+        "level": 36,
+        "magnitudes": [
+         {
+          "min": "41",
+          "max": "45"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "properties": [
+     {
+      "name": "장화",
+      "values": [],
+      "displayMode": 0,
+      "type": 109
+     },
+     {
+      "name": "[Evasion|회피]",
+      "values": [
+       [
+        "65",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 17
+     },
+     {
+      "name": "[EnergyShield|에너지 보호막]",
+      "values": [
+       [
+        "22",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 18
+     }
+    ]
+   }
+  },
+  {
+   "id": "xb20abaf3",
+   "listing": {
+    "price": {
+     "type": "~price",
+     "amount": 1,
+     "currency": "divine"
+    },
+    "indexed": "2026-12-13T16:06:46Z",
+    "account": {
+     "name": "seller"
+    }
+   },
+   "item": {
+    "baseType": "호화로운 슬리퍼",
+    "rarity": "Rare",
+    "ilvl": 82,
+    "extended": {
+     "es": 204,
+     "es_aug": true,
+     "hashes": {
+      "explicit": [
+       [
+        "explicit.stat_4052037485",
+        [
+         4
+        ]
+       ],
+       [
+        "explicit.stat_4015621042",
+        [
+         0
+        ]
+       ],
+       [
+        "explicit.stat_3372524247",
+        [
+         1
+        ]
+       ],
+       [
+        "explicit.stat_2339757871",
+        [
+         2
+        ]
+       ],
+       [
+        "explicit.stat_3325883026",
+        [
+         3
+        ]
+       ]
+      ]
+     }
+    },
+    "explicitMods": [
+     {
+      "description": "[EnergyShield|에너지 보호막] 최대치 +18",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_4052037485",
+      "mods": [
+       {
+        "name": "깜박이는",
+        "tier": "P6",
+        "level": 8,
+        "magnitudes": [
+         {
+          "min": "18",
+          "max": "24"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[EnergyShield|에너지 보호막] 87% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_4015621042",
+      "mods": [
+       {
+        "name": "불굴의",
+        "tier": "P2",
+        "level": 60,
+        "magnitudes": [
+         {
+          "min": "80",
+          "max": "91"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Resistances|화염] 저항 +37%",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_3372524247",
+      "mods": [
+       {
+        "name": "- 마그마",
+        "tier": "S2",
+        "level": 71,
+        "magnitudes": [
+         {
+          "min": "36",
+          "max": "40"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[ESRechargeRate|에너지 보호막 재충전 속도] 19% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_2339757871",
+      "mods": [
+       {
+        "name": "- 완충",
+        "tier": "S1",
+        "level": 48,
+        "magnitudes": [
+         {
+          "min": "16",
+          "max": "19"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "1초마다 생명력 16.4 재생",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_3325883026",
+      "mods": [
+       {
+        "name": "- 요양",
+        "tier": "S2",
+        "level": 47,
+        "magnitudes": [
+         {
+          "min": "13.1",
+          "max": "18"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "properties": [
+     {
+      "name": "장화",
+      "values": [],
+      "displayMode": 0,
+      "type": 109
+     },
+     {
+      "name": "[EnergyShield|에너지 보호막]",
+      "values": [
+       [
+        "170",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 18
+     }
+    ]
+   }
+  },
+  {
+   "id": "x5bb9cf0a",
+   "listing": {
+    "price": {
+     "type": "~price",
+     "amount": 1,
+     "currency": "divine"
+    },
+    "indexed": "2026-12-14T07:17:01Z",
+    "account": {
+     "name": "seller"
+    }
+   },
+   "item": {
+    "baseType": "중첩된 발 덮개",
+    "rarity": "Rare",
+    "ilvl": 35,
+    "extended": {
+     "ev": 103,
+     "ev_aug": true,
+     "ar": 116,
+     "ar_aug": true,
+     "hashes": {
+      "explicit": [
+       [
+        "explicit.stat_2250533757",
+        [
+         0
+        ]
+       ],
+       [
+        "explicit.stat_2451402625",
+        [
+         3
+        ]
+       ],
+       [
+        "explicit.stat_3299347043",
+        [
+         1
+        ]
+       ],
+       [
+        "explicit.stat_1671376347",
+        [
+         2
+        ]
+       ]
+      ]
+     }
+    },
+    "explicitMods": [
+     {
+      "description": "이동 속도 15% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_2250533757",
+      "mods": [
+       {
+        "name": "단거리 주자의",
+        "tier": "P5",
+        "level": 16,
+        "magnitudes": [
+         {
+          "min": "15",
+          "max": "15"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Armour|방어도] 및 [Evasion|회피] 32% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_2451402625",
+      "mods": [
+       {
+        "name": "싸움꾼의",
+        "tier": "P6",
+        "level": 16,
+        "magnitudes": [
+         {
+          "min": "27",
+          "max": "42"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "생명력 최대치 +71",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_3299347043",
+      "mods": [
+       {
+        "name": "완강한",
+        "tier": "P5",
+        "level": 33,
+        "magnitudes": [
+         {
+          "min": "60",
+          "max": "79"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Resistances|번개] 저항 +20%",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1671376347",
+      "mods": [
+       {
+        "name": "- 태풍",
+        "tier": "S6",
+        "level": 25,
+        "magnitudes": [
+         {
+          "min": "16",
+          "max": "20"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "properties": [
+     {
+      "name": "장화",
+      "values": [],
+      "displayMode": 0,
+      "type": 109
+     },
+     {
+      "name": "[Armour|방어도]",
+      "values": [
+       [
+        "96",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 16
+     },
+     {
+      "name": "[Evasion|회피]",
+      "values": [
+       [
+        "86",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 17
+     }
+    ]
+   }
+  },
+  {
+   "id": "x71c63e12",
+   "listing": {
+    "price": {
+     "type": "~price",
+     "amount": 1,
+     "currency": "divine"
+    },
+    "indexed": "2026-12-14T23:44:08Z",
+    "account": {
+     "name": "seller"
+    }
+   },
+   "item": {
+    "baseType": "방랑자 신발",
+    "rarity": "Rare",
+    "ilvl": 78,
+    "extended": {
+     "ev": 238,
+     "ev_aug": true,
+     "es": 79,
+     "es_aug": true,
+     "hashes": {
+      "explicit": [
+       [
+        "explicit.stat_53045048",
+        [
+         1
+        ]
+       ],
+       [
+        "explicit.stat_4052037485",
+        [
+         1
+        ]
+       ],
+       [
+        "explicit.stat_1999113824",
+        [
+         0
+        ]
+       ],
+       [
+        "explicit.stat_3299347043",
+        [
+         2
+        ]
+       ],
+       [
+        "explicit.stat_3917489142",
+        [
+         3
+        ]
+       ],
+       [
+        "explicit.stat_328541901",
+        [
+         4
+        ]
+       ]
+      ]
+     }
+    },
+    "explicitMods": [
+     {
+      "description": "[Evasion|회피] +7",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_53045048",
+      "mods": [
+       {
+        "name": "도깨비불의",
+        "tier": "P4",
+        "magnitudes": [
+         {
+          "min": "6",
+          "max": "10"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[EnergyShield|에너지 보호막] 최대치 +6",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_4052037485",
+      "mods": [
+       {
+        "name": "도깨비불의",
+        "tier": "P4",
+        "magnitudes": [
+         {
+          "min": "5",
+          "max": "8"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Evasion|회피] 및 [EnergyShield|에너지 보호막] 54% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1999113824",
+      "mods": [
+       {
+        "name": "탈속의",
+        "tier": "P5",
+        "level": 33,
+        "magnitudes": [
+         {
+          "min": "43",
+          "max": "55"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "생명력 최대치 +61",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_3299347043",
+      "mods": [
+       {
+        "name": "완강한",
+        "tier": "P5",
+        "level": 33,
+        "magnitudes": [
+         {
+          "min": "60",
+          "max": "79"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "발견하는 [ItemRarity|아이템 희귀도] 11% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_3917489142",
+      "mods": [
+       {
+        "name": "- 습격",
+        "tier": "S2",
+        "level": 24,
+        "magnitudes": [
+         {
+          "min": "11",
+          "max": "14"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Intelligence|지능] +11",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_328541901",
+      "mods": [
+       {
+        "name": "- 학생",
+        "tier": "S7",
+        "level": 11,
+        "magnitudes": [
+         {
+          "min": "9",
+          "max": "12"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "properties": [
+     {
+      "name": "장화",
+      "values": [],
+      "displayMode": 0,
+      "type": 109
+     },
+     {
+      "name": "[Evasion|회피]",
+      "values": [
+       [
+        "199",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 17
+     },
+     {
+      "name": "[EnergyShield|에너지 보호막]",
+      "values": [
+       [
+        "66",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 18
+     }
+    ]
+   }
+  }
+ ]
+}

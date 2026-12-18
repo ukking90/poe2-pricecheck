@@ -1,0 +1,40 @@
+NOTICE — 제3자 출처
+
+이 앱은 Exiled Exchange 2 (https://github.com/Kvan7/Exiled-Exchange-2,
+분석 시점 커밋 dc2a099b925dd3812540d1cf4188a3da0a8f68ea) 의 소스를 분석해 Swift 로 새로 작성했고,
+다음 부분을 옮기거나 변환해 썼다.
+
+- Resources/data/{ko,en}.tsv: EE2 renderer/public/data/{ko,en}/{items,stats}.ndjson 을
+  tools/build_data.py 로 줄인 것
+- 템 텍스트 고정 문구(Sources/PriceCore/ClientStrings.swift): EE2 client_strings.js
+- 파서 구조, 스탯 매칭 방식, 거래소 요청 형식, 레이트리밋 헤더 처리 방식
+- 테스트용 영어 템 텍스트: EE2 renderer/specs/Parser/items.ts
+
+Exiled Exchange 2 는 Awakened PoE Trade(SnosMe)에서 갈라져 나온 프로젝트이며 아래 MIT 라이선스를 따른다.
+
+----------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2020 Alexander Drozdov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+----------------------------------------------------------------------
+
+Path of Exile 및 관련 이름·데이터는 Grinding Gear Games 의 것이다. 이 앱은 GGG 와 관계없는 비공식 도구다.
+시세 데이터: poe.ninja, 거래소(pathofexile.com / poe.kakaogames.com).

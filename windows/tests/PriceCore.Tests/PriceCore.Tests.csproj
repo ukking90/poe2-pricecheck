@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 맥 앱 Tests/PriceCoreTests 의 사례를 같은 이름으로 옮긴 것. 고정 파일·데이터는 맥 앱 것을 그대로 쓴다 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <Using Include="Xunit" />
+    <Using Include="PriceCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/PriceCore/PriceCore.csproj" />
+    <Content Include="../../../Resources/data/*" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../Tests/PriceCoreTests/Fixtures/*" LinkBase="Fixtures" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

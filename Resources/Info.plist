@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>local.poe2-pricecheck-mac</string>
+	<key>CFBundleName</key>
+	<string>PoE2PriceCheck</string>
+	<key>CFBundleDisplayName</key>
+	<string>PoE2 시세 확인</string>
+	<key>CFBundleExecutable</key>
+	<string>PoE2PriceCheck</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>local.poe2-pricecheck-mac</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>poe2pricecheck</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSHumanReadableCopyright</key>
+	<string>MIT. Exiled Exchange 2(MIT) 분석·데이터 기반 — NOTICE 참고</string>
+</dict>
+</plist>

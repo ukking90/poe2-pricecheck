@@ -1,0 +1,7 @@
+Item Class: Jewels
+Rarity: Unique
+Diamond
+--------
+Item Level: 81
+--------
+Unidentified

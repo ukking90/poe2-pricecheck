@@ -1,0 +1,28 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Version>0.2.0</Version>
+    <!-- 새 버전을 올리고 받아 오는 GitHub 저장소. 주소는 여기 한 곳에서만 바꾼다(앱과 release.sh·upload.sh 가 이 값을 읽는다).
+         주소에 __ 가 들어 있으면 아직 정하지 않은 것으로 보고, 앱은 업데이트를 확인하지 않고 upload.sh 는 멈춘다 -->
+    <UpdateRepository Condition="'$(UpdateRepository)' == ''">https://github.com/ukking90/poe2-pricecheck</UpdateRepository>
+    <Product>PoE2 시세 확인</Product>
+    <Company>poe2-pricecheck contributors</Company>
+    <Copyright>MIT. Exiled Exchange 2(MIT) 분석·데이터 기반 — NOTICE 참고</Copyright>
+    <NeutralLanguage>ko</NeutralLanguage>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- 맥에서도 win-x64 로 빌드한다 -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- 산출물에 빌드한 컴퓨터의 경로·git 정보가 남지 않게 한다 -->
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+</Project>

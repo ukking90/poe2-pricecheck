@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 트레이 앱(WPF). 트레이 아이콘만 WinForms NotifyIcon 을 쓴다 -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <AssemblyTitle>PoE2 시세 확인</AssemblyTitle>
+    <StartupObject>PoE2PriceCheck.Program</StartupObject>
+    <!-- 게임과 같이 켜 두는 앱이라 메모리를 덜 잡게 한다 -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <UseSystemResourceKeys>false</UseSystemResourceKeys>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(UpdateTest)' == 'true'">
+    <!-- 업데이트 시험용 빌드에만: 시험 스크립트가 앱을 조종하고 상태를 적게 한다(tests/update). 나눠 주는 빌드에는 들어가지 않는다 -->
+    <DefineConstants>$(DefineConstants);UPDATE_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
+    <AssemblyMetadata Include="UpdateRepository" Value="$(UpdateRepository)" />
+    <ProjectReference Include="../PriceCore/PriceCore.csproj" />
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="PriceCore" />
+    <Using Include="System.IO" />
+    <InternalsVisibleTo Include="AppSmoke" />
+    <!-- 데이터 파일은 저장소의 원본(Resources/data)을 빌드 때 가져다 쓴다 -->
+    <Content Include="../../../Resources/data/*" LinkBase="data" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Resource Include="app.ico" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 개발·검증용 명령줄 도구(맥 앱 pricecheck-cli 와 같은 일) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>pricecheck-cli</AssemblyName>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PriceCore/PriceCore.csproj" />
+    <!-- 데이터 파일은 저장소의 원본(Resources/data)을 빌드 때 가져다 쓴다 -->
+    <Content Include="../../../Resources/data/*" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

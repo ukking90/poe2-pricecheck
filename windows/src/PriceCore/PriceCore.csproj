@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 화면과 무관한 계산부(맥 앱 Sources/PriceCore 를 옮긴 것). 맥에서도 테스트가 돈다 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PriceCore.Tests" />
+    <InternalsVisibleTo Include="pricecheck-cli" />
+    <InternalsVisibleTo Include="ParityDump" />
+    <InternalsVisibleTo Include="AppSmoke" />
+  </ItemGroup>
+</Project>

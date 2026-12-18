@@ -1,0 +1,1131 @@
+{
+ "result": [
+  {
+   "id": "x9161b63a",
+   "listing": {
+    "price": {
+     "type": "~b/o",
+     "amount": 1,
+     "currency": "regal"
+    },
+    "indexed": "2026-12-14T19:08:43Z",
+    "account": {
+     "name": "seller"
+    }
+   },
+   "item": {
+    "baseType": "복잡한 석궁",
+    "rarity": "Rare",
+    "ilvl": 58,
+    "extended": {
+     "dps": 160.55,
+     "pdps": 91,
+     "edps": 69.55,
+     "dps_aug": true,
+     "pdps_aug": true,
+     "hashes": {
+      "explicit": [
+       [
+        "explicit.stat_1037193709",
+        [
+         3
+        ]
+       ],
+       [
+        "explicit.stat_3336890334",
+        [
+         1
+        ]
+       ],
+       [
+        "explicit.stat_691932474",
+        [
+         2
+        ]
+       ],
+       [
+        "explicit.stat_1967051901",
+        [
+         0
+        ]
+       ]
+      ],
+      "implicit": [
+       [
+        "implicit.stat_815981827",
+        [
+         0
+        ]
+       ]
+      ]
+     }
+    },
+    "implicitMods": [
+     {
+      "description": "[AimedShot|조준 사격]",
+      "domain": "implicit",
+      "hash": "stat.implicit.stat_815981827",
+      "mods": [
+       {
+        "magnitudes": [
+         {
+          "min": "100",
+          "max": "100"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "explicitMods": [
+     {
+      "description": "[Cold|냉기] 피해 5~12 추가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1037193709",
+      "mods": [
+       {
+        "name": "냉각된",
+        "tier": "P9",
+        "level": 8,
+        "magnitudes": [
+         {
+          "min": "5",
+          "max": "8"
+         },
+         {
+          "min": "8",
+          "max": "13"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Lightning|번개] 피해 4~86 추가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_3336890334",
+      "mods": [
+       {
+        "name": "전호의",
+        "tier": "P5",
+        "level": 54,
+        "magnitudes": [
+         {
+          "min": "1",
+          "max": "6"
+         },
+         {
+          "min": "85",
+          "max": "112"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Accuracy|정확도] +151",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_691932474",
+      "mods": [
+       {
+        "name": "일관된",
+        "tier": "P6",
+        "level": 36,
+        "magnitudes": [
+         {
+          "min": "124",
+          "max": "167"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "볼트 1개 추가 장전",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1967051901",
+      "mods": [
+       {
+        "name": "- 폭격",
+        "tier": "S2",
+        "level": 55,
+        "magnitudes": [
+         {
+          "min": "1",
+          "max": "1"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "properties": [
+     {
+      "name": "[Crossbow|석궁]",
+      "values": [],
+      "displayMode": 0,
+      "type": 109
+     },
+     {
+      "name": "[Physical|물리] 피해",
+      "values": [
+       [
+        "23-93",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 9
+     },
+     {
+      "name": "[ElementalDamage|원소] 피해",
+      "values": [
+       [
+        "5-12",
+        5
+       ],
+       [
+        "4-86",
+        6
+       ]
+      ],
+      "displayMode": 0,
+      "type": 10
+     },
+     {
+      "name": "[Critical|치명타 명중] 확률",
+      "values": [
+       [
+        "7.00%",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 12
+     },
+     {
+      "name": "초당 공격 횟수",
+      "values": [
+       [
+        "1.30",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 13
+     },
+     {
+      "name": "[Reload|재장전] 시간",
+      "values": [
+       [
+        "0.85",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 97
+     }
+    ]
+   }
+  },
+  {
+   "id": "x90426409",
+   "listing": {
+    "price": {
+     "type": "~b/o",
+     "amount": 1,
+     "currency": "regal"
+    },
+    "indexed": "2026-12-14T11:03:43Z",
+    "account": {
+     "name": "seller"
+    }
+   },
+   "item": {
+    "baseType": "복잡한 석궁",
+    "rarity": "Rare",
+    "ilvl": 57,
+    "extended": {
+     "dps": 202.28,
+     "pdps": 190.67,
+     "edps": 11.6,
+     "dps_aug": true,
+     "pdps_aug": true,
+     "hashes": {
+      "explicit": [
+       [
+        "explicit.stat_1509134228",
+        [
+         2
+        ]
+       ],
+       [
+        "explicit.stat_1940865751",
+        [
+         3
+        ]
+       ],
+       [
+        "explicit.stat_1037193709",
+        [
+         1
+        ]
+       ],
+       [
+        "explicit.stat_210067635",
+        [
+         4
+        ]
+       ],
+       [
+        "explicit.stat_3695891184",
+        [
+         0
+        ]
+       ]
+      ],
+      "implicit": [
+       [
+        "implicit.stat_815981827",
+        [
+         0
+        ]
+       ]
+      ]
+     }
+    },
+    "implicitMods": [
+     {
+      "description": "[AimedShot|조준 사격]",
+      "domain": "implicit",
+      "hash": "stat.implicit.stat_815981827",
+      "mods": [
+       {
+        "magnitudes": [
+         {
+          "min": "100",
+          "max": "100"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "explicitMods": [
+     {
+      "description": "[Physical|물리] 피해 47% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1509134228",
+      "mods": [
+       {
+        "name": "무거운",
+        "tier": "P8",
+        "magnitudes": [
+         {
+          "min": "40",
+          "max": "49"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Physical|물리] 피해 13~20 추가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1940865751",
+      "mods": [
+       {
+        "name": "연마한",
+        "tier": "P6",
+        "level": 33,
+        "magnitudes": [
+         {
+          "min": "10",
+          "max": "16"
+         },
+         {
+          "min": "18",
+          "max": "28"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Cold|냉기] 피해 5~11 추가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1037193709",
+      "mods": [
+       {
+        "name": "냉각된",
+        "tier": "P9",
+        "level": 8,
+        "magnitudes": [
+         {
+          "min": "5",
+          "max": "8"
+         },
+         {
+          "min": "8",
+          "max": "13"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Attack|공격] 속도 11% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_210067635",
+      "mods": [
+       {
+        "name": "- 숙련",
+        "tier": "S3",
+        "level": 22,
+        "magnitudes": [
+         {
+          "min": "11",
+          "max": "13"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "처치한 적 하나당 생명력 6 획득",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_3695891184",
+      "mods": [
+       {
+        "name": "- 성공",
+        "tier": "S8",
+        "magnitudes": [
+         {
+          "min": "4",
+          "max": "6"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "properties": [
+     {
+      "name": "[Crossbow|석궁]",
+      "values": [],
+      "displayMode": 0,
+      "type": 109
+     },
+     {
+      "name": "[Physical|물리] 피해",
+      "values": [
+       [
+        "53-166",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 9
+     },
+     {
+      "name": "냉기 피해",
+      "values": [
+       [
+        "5-11",
+        5
+       ]
+      ],
+      "displayMode": 0,
+      "type": 10
+     },
+     {
+      "name": "[Critical|치명타 명중] 확률",
+      "values": [
+       [
+        "7.00%",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 12
+     },
+     {
+      "name": "초당 공격 횟수",
+      "values": [
+       [
+        "1.45",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 13
+     },
+     {
+      "name": "[Reload|재장전] 시간",
+      "values": [
+       [
+        "0.76",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 97
+     }
+    ]
+   }
+  },
+  {
+   "id": "x3be2aa8a",
+   "listing": {
+    "price": {
+     "type": "~b/o",
+     "amount": 1,
+     "currency": "regal"
+    },
+    "indexed": "2026-12-15T02:18:02Z",
+    "account": {
+     "name": "seller"
+    }
+   },
+   "item": {
+    "baseType": "몸 풀린 석궁",
+    "rarity": "Rare",
+    "ilvl": 70,
+    "extended": {
+     "dps": 189.95,
+     "pdps": 153.09,
+     "edps": 36.86,
+     "dps_aug": true,
+     "pdps_aug": true,
+     "hashes": {
+      "explicit": [
+       [
+        "explicit.stat_1037193709",
+        [
+         0
+        ]
+       ],
+       [
+        "explicit.stat_210067635",
+        [
+         3
+        ]
+       ],
+       [
+        "explicit.stat_669069897",
+        [
+         1
+        ]
+       ],
+       [
+        "explicit.stat_2375316951",
+        [
+         2
+        ]
+       ]
+      ],
+      "implicit": [
+       [
+        "implicit.stat_1803308202",
+        [
+         0
+        ]
+       ]
+      ]
+     }
+    },
+    "implicitMods": [
+     {
+      "description": "볼트 속도 21% 증가",
+      "domain": "implicit",
+      "hash": "stat.implicit.stat_1803308202",
+      "mods": [
+       {
+        "magnitudes": [
+         {
+          "min": "20",
+          "max": "30"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "explicitMods": [
+     {
+      "description": "[Cold|냉기] 피해 16~23 추가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1037193709",
+      "mods": [
+       {
+        "name": "차디찬",
+        "tier": "P7",
+        "level": 33,
+        "magnitudes": [
+         {
+          "min": "15",
+          "max": "22"
+         },
+         {
+          "min": "23",
+          "max": "32"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Attack|공격] 속도 18% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_210067635",
+      "mods": [
+       {
+        "name": "- 갈채",
+        "tier": "S1",
+        "level": 37,
+        "magnitudes": [
+         {
+          "min": "17",
+          "max": "19"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Physical|물리] 공격 피해의 6.05%를 마나로 [ManaLeech|흡수]",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_669069897",
+      "mods": [
+       {
+        "name": "- 메마름",
+        "tier": "S3",
+        "level": 38,
+        "magnitudes": [
+         {
+          "min": "6",
+          "max": "6.9"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Critical|치명타 확률] 38% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_2375316951",
+      "mods": [
+       {
+        "name": "- 대재난",
+        "tier": "S3",
+        "level": 44,
+        "magnitudes": [
+         {
+          "min": "37",
+          "max": "46"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "properties": [
+     {
+      "name": "[Crossbow|석궁]",
+      "values": [],
+      "displayMode": 0,
+      "type": 109
+     },
+     {
+      "name": "[Physical|물리] 피해",
+      "values": [
+       [
+        "24-111",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 9
+     },
+     {
+      "name": "냉기 피해",
+      "values": [
+       [
+        "16-23",
+        5
+       ]
+      ],
+      "displayMode": 0,
+      "type": 10
+     },
+     {
+      "name": "[Critical|치명타 명중] 확률",
+      "values": [
+       [
+        "6.90%",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 12
+     },
+     {
+      "name": "초당 공격 횟수",
+      "values": [
+       [
+        "1.89",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 13
+     },
+     {
+      "name": "[Reload|재장전] 시간",
+      "values": [
+       [
+        "0.72",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 97
+     }
+    ]
+   }
+  },
+  {
+   "id": "x173dd572",
+   "listing": {
+    "price": {
+     "type": "~b/o",
+     "amount": 1,
+     "currency": "regal"
+    },
+    "indexed": "2026-12-14T11:03:43Z",
+    "account": {
+     "name": "seller"
+    }
+   },
+   "item": {
+    "baseType": "복잡한 석궁",
+    "rarity": "Rare",
+    "ilvl": 58,
+    "extended": {
+     "dps": 130.64,
+     "pdps": 130.64,
+     "edps": 0,
+     "dps_aug": true,
+     "pdps_aug": true,
+     "hashes": {
+      "explicit": [
+       [
+        "explicit.stat_1940865751",
+        [
+         1
+        ]
+       ],
+       [
+        "explicit.stat_691932474",
+        [
+         3
+        ]
+       ],
+       [
+        "explicit.stat_210067635",
+        [
+         0
+        ]
+       ],
+       [
+        "explicit.stat_1202301673",
+        [
+         2
+        ]
+       ]
+      ],
+      "implicit": [
+       [
+        "implicit.stat_815981827",
+        [
+         0
+        ]
+       ]
+      ]
+     }
+    },
+    "implicitMods": [
+     {
+      "description": "[AimedShot|조준 사격]",
+      "domain": "implicit",
+      "hash": "stat.implicit.stat_815981827",
+      "mods": [
+       {
+        "magnitudes": [
+         {
+          "min": "100",
+          "max": "100"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "explicitMods": [
+     {
+      "description": "[Physical|물리] 피해 15~22 추가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1940865751",
+      "mods": [
+       {
+        "name": "연마한",
+        "tier": "P6",
+        "level": 33,
+        "magnitudes": [
+         {
+          "min": "10",
+          "max": "16"
+         },
+         {
+          "min": "18",
+          "max": "28"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Accuracy|정확도] +142",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_691932474",
+      "mods": [
+       {
+        "name": "일관된",
+        "tier": "P6",
+        "level": 36,
+        "magnitudes": [
+         {
+          "min": "124",
+          "max": "167"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Attack|공격] 속도 9% 증가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_210067635",
+      "mods": [
+       {
+        "name": "- 쉬움",
+        "tier": "S4",
+        "level": 11,
+        "magnitudes": [
+         {
+          "min": "8",
+          "max": "10"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "모든 [Projectile|투사체] 스킬 레벨 +2",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1202301673",
+      "mods": [
+       {
+        "name": "- 화살 제조자",
+        "tier": "S4",
+        "level": 18,
+        "magnitudes": [
+         {
+          "min": "2",
+          "max": "2"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "properties": [
+     {
+      "name": "[Crossbow|석궁]",
+      "values": [],
+      "displayMode": 0,
+      "type": 109
+     },
+     {
+      "name": "[Physical|물리] 피해",
+      "values": [
+       [
+        "38-115",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 9
+     },
+     {
+      "name": "[Critical|치명타 명중] 확률",
+      "values": [
+       [
+        "7.00%",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 12
+     },
+     {
+      "name": "초당 공격 횟수",
+      "values": [
+       [
+        "1.42",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 13
+     },
+     {
+      "name": "[Reload|재장전] 시간",
+      "values": [
+       [
+        "0.78",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 97
+     }
+    ]
+   }
+  },
+  {
+   "id": "xa4e40100",
+   "listing": {
+    "price": {
+     "type": "~b/o",
+     "amount": 1,
+     "currency": "regal"
+    },
+    "indexed": "2026-12-13T02:50:20Z",
+    "account": {
+     "name": "seller"
+    }
+   },
+   "item": {
+    "baseType": "관통 석궁",
+    "rarity": "Rare",
+    "ilvl": 65,
+    "extended": {
+     "dps": 164.3,
+     "pdps": 125.55,
+     "edps": 38.75,
+     "dps_aug": true,
+     "pdps_aug": true,
+     "hashes": {
+      "explicit": [
+       [
+        "explicit.stat_1940865751",
+        [
+         2
+        ]
+       ],
+       [
+        "explicit.stat_3336890334",
+        [
+         0
+        ]
+       ],
+       [
+        "explicit.stat_3695891184",
+        [
+         3
+        ]
+       ],
+       [
+        "explicit.stat_1368271171",
+        [
+         1
+        ]
+       ]
+      ],
+      "implicit": [
+       [
+        "implicit.stat_850366087",
+        [
+         0
+        ]
+       ]
+      ]
+     }
+    },
+    "implicitMods": [
+     {
+      "description": "볼트가 추가 대상 1마리 [Pierce|관통]",
+      "domain": "implicit",
+      "hash": "stat.implicit.stat_850366087",
+      "mods": [
+       {
+        "magnitudes": [
+         {
+          "min": "1",
+          "max": "1"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "explicitMods": [
+     {
+      "description": "[Physical|물리] 피해 15~25 추가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1940865751",
+      "mods": [
+       {
+        "name": "연마한",
+        "tier": "P6",
+        "level": 33,
+        "magnitudes": [
+         {
+          "min": "10",
+          "max": "16"
+         },
+         {
+          "min": "18",
+          "max": "28"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "[Lightning|번개] 피해 1~49 추가",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_3336890334",
+      "mods": [
+       {
+        "name": "치직대는",
+        "tier": "P7",
+        "level": 33,
+        "magnitudes": [
+         {
+          "min": "1",
+          "max": "4"
+         },
+         {
+          "min": "48",
+          "max": "70"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "처치한 적 하나당 생명력 14 획득",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_3695891184",
+      "mods": [
+       {
+        "name": "- 대성공",
+        "tier": "S6",
+        "level": 22,
+        "magnitudes": [
+         {
+          "min": "10",
+          "max": "18"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "description": "처치한 적 하나당 마나 10 획득",
+      "domain": "explicit",
+      "hash": "stat.explicit.stat_1368271171",
+      "mods": [
+       {
+        "name": "- 에움",
+        "tier": "S5",
+        "level": 34,
+        "magnitudes": [
+         {
+          "min": "10",
+          "max": "14"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "properties": [
+     {
+      "name": "[Crossbow|석궁]",
+      "values": [],
+      "displayMode": 0,
+      "type": 109
+     },
+     {
+      "name": "[Physical|물리] 피해",
+      "values": [
+       [
+        "32-103",
+        1
+       ]
+      ],
+      "displayMode": 0,
+      "type": 9
+     },
+     {
+      "name": "번개 피해",
+      "values": [
+       [
+        "1-49",
+        6
+       ]
+      ],
+      "displayMode": 0,
+      "type": 10
+     },
+     {
+      "name": "[Critical|치명타 명중] 확률",
+      "values": [
+       [
+        "8.50%",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 12
+     },
+     {
+      "name": "초당 공격 횟수",
+      "values": [
+       [
+        "1.55",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 13
+     },
+     {
+      "name": "[Reload|재장전] 시간",
+      "values": [
+       [
+        "0.85",
+        0
+       ]
+      ],
+      "displayMode": 0,
+      "type": 97
+     }
+    ]
+   }
+  }
+ ]
+}

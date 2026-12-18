@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 윈도우판 계산부 결과를 Swift 쪽 ParityDump 와 같은 모양의 JSON 으로 뽑는 비교용 도구 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ParityDump</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/PriceCore/PriceCore.csproj" />
+  </ItemGroup>
+</Project>

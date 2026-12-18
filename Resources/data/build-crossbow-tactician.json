@@ -1,0 +1,65 @@
+{
+  "id": "crossbow-tactician",
+  "label": "석궁 전술가",
+  "checked": "2026-12-15",
+  "sources": [
+    {
+      "id": "stormblast",
+      "url": "https://maxroll.gg/poe2/build-guides/stormblast-bolts-tactician",
+      "title": "Stormblast Bolts Tactician Build Guide for Path of Exile 2 Conquerors of Wraeclast 1.0",
+      "author": "Cptn Garbage",
+      "patch": "Conquerors of Wraeclast 1.0",
+      "updated": "2026-12-15"
+    },
+    {
+      "id": "grenade",
+      "url": "https://maxroll.gg/poe2/build-guides/grenade-mercenary-leveling-guide",
+      "title": "Grenade Mercenary Leveling Guide – Witchhunter, Tactician and Gemling Legionnaire for Path of Exile 2 Conquerors of Wraeclast 1.0",
+      "author": "ZiggyD",
+      "patch": "Conquerors of Wraeclast 1.0",
+      "updated": "2026-12-13"
+    }
+  ],
+  "quotes": [
+    {"source": "stormblast", "topic": "priority", "text": "무엇보다 석궁·반지·장갑의 피해를 먼저 올린다."},
+    {"source": "stormblast", "topic": "weapon", "text": "DPS 가 높은 석궁. 원소든 물리든 괜찮다."},
+    {"source": "stormblast", "topic": "defence", "text": "그다음은 생명력, 방어도·회피, 저항."},
+    {"source": "stormblast", "topic": "rings-gloves", "text": "공격에 추가되는 물리·냉기·번개·화염 피해."},
+    {"source": "stormblast", "topic": "boots", "text": "이동 속도."},
+    {"source": "stormblast", "topic": "rings", "text": "반지 두 개의 피해가 석궁 하나에 맞먹는다."},
+    {"source": "stormblast", "topic": "amulet", "text": "희귀 목걸이는 투사체 스킬 레벨, 생명력, 저항, 아이템 희귀도."},
+    {"source": "stormblast", "topic": "body", "text": "정신력이 30 이상 붙은 방어도 높은 갑옷으로 되도록 바꾼다."},
+    {"source": "stormblast", "topic": "mana", "text": "석궁 마나 비용은 재장전이 아니라 볼트마다 든다."},
+    {"source": "grenade", "topic": "defence", "text": "방어도 장비나 방어도·회피 혼합 장비가 가장 단단하다."},
+    {"source": "grenade", "topic": "defence", "text": "그 밖의 방어 우선순위는 생명력, 저항, 힘."},
+    {"source": "grenade", "topic": "boots", "text": "장화의 이동 속도 30% 이상을 되도록 일찍 맞춘다."},
+    {"source": "grenade", "topic": "rings-gloves", "text": "반지와 장갑의 추가 물리·화염 피해로 피해를 크게 더 올린다."},
+    {"source": "grenade", "topic": "attack-speed", "text": "이 빌드에서 공격 속도는 편의 옵션에 가깝다."},
+    {"source": "grenade", "topic": "mana", "text": "캠페인에서 무리를 잡을 때는 처치 시 마나 옵션으로 마나가 거의 해결된다."}
+  ],
+  "resistCap": 75,
+  "resistCapBasis": "게임 규칙(원소 저항 최대 75%). 두 가이드 모두 저항 상한·생명력 목표 수치를 적지 않음.",
+  "weights": [
+    {"key": "dps", "label": "무기 DPS", "points": 4, "slots": ["weapon"], "basis": "stormblast priority·weapon — 점수 비중은 추정(DPS 1% = 4점)"},
+    {"key": "addedAttack", "label": "공격 추가 피해", "points": 3, "slots": ["ring", "gloves", "amulet", "offhand"], "basis": "stormblast rings-gloves, grenade rings-gloves — 추정(평균 피해 1 = 3점)"},
+    {"key": "projLevel", "label": "투사체 스킬 레벨", "points": 40, "basis": "stormblast amulet — 추정(+1 = 40점)"},
+    {"key": "ms", "label": "이동 속도", "points": 3, "slots": ["boots"], "basis": "grenade boots(30%+), stormblast boots — 추정(1% = 3점)"},
+    {"key": "life", "label": "생명력", "points": 1, "basis": "stormblast defence, grenade defence — 기준 단위"},
+    {"key": "lifePct", "label": "최대 생명력 %", "points": 6, "basis": "추정(1% = 6점)"},
+    {"key": "res", "label": "원소 저항", "points": 2, "basis": "stormblast defence, grenade defence — 추정(상한 아래 1% = 2점, 상한 넘는 부분 0점)"},
+    {"key": "res.chaos", "label": "카오스 저항", "points": 0.5, "basis": "추정(가이드에 언급 없음)"},
+    {"key": "str", "label": "힘", "points": 0.5, "basis": "grenade defence(Strength) — 추정"},
+    {"key": "dex", "label": "민첩", "points": 0.3, "basis": "추정(석궁 착용 요구치)"},
+    {"key": "armour", "label": "방어도", "points": 0.05, "basis": "grenade defence(Pure Armour or Armour/Evasion) — 추정"},
+    {"key": "evasion", "label": "회피", "points": 0.04, "basis": "grenade defence — 추정"},
+    {"key": "es", "label": "에너지 보호막", "points": 0.02, "basis": "추정(가이드는 방어도·회피를 권함)"},
+    {"key": "spirit", "label": "정신력", "points": 0.8, "slots": ["body", "amulet", "helmet"], "basis": "stormblast body(30 Spirit) — 추정"},
+    {"key": "mana", "label": "최대 마나", "points": 0.3, "basis": "stormblast mana — 추정"},
+    {"key": "manaRegen", "label": "마나 재생", "points": 0.3, "basis": "stormblast mana — 추정"},
+    {"key": "manaOnKill", "label": "처치 시 마나", "points": 2, "basis": "grenade mana — 추정"},
+    {"key": "attackSpeed", "label": "공격 속도", "points": 1, "slots": ["gloves", "ring", "amulet", "offhand"], "basis": "grenade attack-speed(편의 옵션) — 추정"},
+    {"key": "rarity", "label": "아이템 희귀도", "points": 0.3, "basis": "stormblast amulet(Rarity) — 추정"}
+  ],
+  "verdictPoints": 15,
+  "note": "quotes 는 가이드 내용을 우리말로 짧게 옮긴 요약이다(원문은 sources 의 주소). 점수 비중(weights.points)과 판정 기준(verdictPoints)은 가이드의 우선순위를 옮긴 추정값이다. 생명력 1 = 1점."
+}
