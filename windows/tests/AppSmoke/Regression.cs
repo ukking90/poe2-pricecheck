@@ -5,6 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using PoE2PriceCheck;
+using Forms = System.Windows.Forms;
 
 /// <summary>검증에서 나온 문제의 재현 시험. 앱을 통째로 띄우고 바깥(키보드·다른 프로그램)에서만 건드려, 고치기 전 코드에도 그대로 돌려 볼 수 있다.</summary>
 internal static class Regression
@@ -28,10 +29,12 @@ internal static class Regression
         await HoldingShift();
         await LettingGoModifiersFirst();
         await LettingGoMidway();
+        await LettingGoWhileBusy();
         await LateCopy(ui);
         await QuittingBeforeGivingBack();
         await ClipboardHeldByOthers(ui);
         await Attachments();
+        await QuittingWhileClipboardIsStuck();
         await SwitchingWindow(ui);
         CopyKeyAsHotKey();
     }
@@ -200,24 +203,124 @@ internal static class Regression
         }
     }
 
-    /// <summary>C: 파일 목록은 보관되지만 내용은 나중에 만들어 주는 클립보드(메일 첨부)</summary>
+    /// <summary>C: 파일 목록은 보관되지만 내용은 나중에 만들어 주는 클립보드(메일 첨부). 안내가 시세나 상세 창에 밀려 사라지지 않아야 한다</summary>
     private static async Task Attachments()
+    {
+        const string lost = "되돌릴 수 없는 종류";
+        using var app = new TrayApp(new Http(new Stub()));
+        using var game = new Game("Path of Exile 2") { Gives = Item("ko_magic_boots") };
+        await Task.Delay(300);
+        async Task Press(bool detail)
+        {
+            Person.Key(Ctrl, true);
+            if (detail) Person.Key(Shift, true);
+            await Person.Tap(D);
+            if (detail) Person.Key(Shift, false);
+            Person.Key(Ctrl, false);
+        }
+        // 안내가 보인 시간(ms)과, 그동안 시세(또는 상세 창)도 함께 보였는지
+        async Task<(double Seen, bool WithPrice)> Watch(bool detail, int ms)
+        {
+            double seen = 0, last = 0;
+            bool with = false;
+            for (var t = System.Diagnostics.Stopwatch.StartNew(); t.ElapsedMilliseconds < ms;)
+            {
+                await Task.Delay(20);
+                var now = t.Elapsed.TotalMilliseconds;
+                var said = Texts();
+                if (said.Contains(lost))
+                {
+                    seen += now - last;
+                    with |= detail ? Application.Current.Windows.OfType<DetailWindow>().Any() : said.Contains("클릭 = 상세보기");
+                }
+                last = now;
+            }
+            return (seen, with);
+        }
+        async Task Clean()
+        {
+            await Person.Tap(0x1B); // Esc
+            foreach (var w in Application.Current.Windows.OfType<DetailWindow>().ToList()) w.Close();
+            await Task.Delay(150);
+        }
+
+        foreach (bool detail in new[] { false, true })
+        {
+            List<string> bad = [];
+            for (int i = 0; i < 8; i++)
+            {
+                Others.Attachment(files: 1);
+                await Press(detail);
+                var (seen, with) = await Watch(detail, 2200);
+                if (seen < 1200 || !with) bad.Add($"{seen:F0}ms{(with ? "" : " 시세와 함께 안 보임")}");
+                await Clean();
+                if (Texts().Contains(lost)) bad.Add("Esc 로 안 닫힘");
+            }
+            Check($"[C] 첨부 내용을 되돌리지 못하면 {(detail ? "상세 창과" : "시세와")} 함께 알림(8번)", bad.Count == 0, string.Join(", ", bad));
+        }
+
+        // 마우스를 멀리 옮겨 시세가 닫혀도 안내는 정해진 시간 동안 남는다
+        Others.Attachment(files: 1);
+        await Press(detail: false);
+        await Task.Delay(1500);
+        GetCursorPos(out var mouse);
+        // 배율이 크면 창도 커서, 창에서 가장 먼 화면 구석으로 옮긴다
+        Native.GetWindowRect(new WindowInteropHelper(Application.Current.Windows.OfType<FloatingWindow>().First()).Handle, out var box);
+        var (right, bottom) = (Forms.Screen.PrimaryScreen!.Bounds.Right - 5, Forms.Screen.PrimaryScreen.Bounds.Bottom - 5);
+        SetCursorPos(box.Left + box.Right > right ? 5 : right, box.Top + box.Bottom > bottom ? 5 : bottom);
+        await Task.Delay(300);
+        var left = Texts();
+        Check("[C] 시세가 먼저 닫히면 안내만 남음", left.Contains(lost) && !left.Contains("클릭 = 상세보기"), left);
+        var (rest, _) = await Watch(false, 8500);
+        Check("[C] 안내는 8초 남짓 뒤 저절로 닫힘", rest is > 4000 and < 7500 && !Texts().Contains(lost), $"1.8초 뒤부터 {rest:F0}ms");
+        SetCursorPos(mouse.X, mouse.Y);
+
+        Others.Attachment(files: 0); // 내용을 내주지 않는 다른 형식이 글자와 섞여 있는 것(엑셀 등)
+        await Press(detail: false);
+        var (none, _) = await Watch(false, 1500);
+        Check("[C] 글자가 되돌아오면 알리지 않음", none == 0 && Clip() == "글자", Clip());
+        await Clean();
+    }
+
+    /// <summary>0.2.1 의 2번: 다른 프로그램이 클립보드 내용을 몇 초씩 늦게 내주는 바로 그때 앱을 끈다</summary>
+    private static async Task QuittingWhileClipboardIsStuck()
+    {
+        using var game = new Game("Path of Exile 2"); // 복사 키를 받기만 한다
+        var app = new TrayApp(new Http(new Stub()));
+        await Task.Delay(300);
+        Clipboard.SetText("사용자가 복사해 둔 것");
+        await Person.Combo(Ctrl, D);
+        await Task.Delay(800);
+        Others.SlowClipboard("늦게 내주는 글자", 9000);
+        await Task.Delay(300); // 지켜보던 앱이 새 내용을 달라고 해 묶인다
+        var took = System.Diagnostics.Stopwatch.StartNew();
+        Exception? error = null;
+        try { app.Dispose(); } catch (Exception e) { error = e; }
+        Check("[끄기] 클립보드가 묶여 있어도 오류 없이 4초 안에 꺼짐", error == null && took.ElapsedMilliseconds is > 1000 and < 4000, $"{took.ElapsedMilliseconds}ms {error?.GetType().Name}");
+        await Task.Delay(7500);
+        Check("[끄기] 그 프로그램의 내용은 그대로", Clip() == "늦게 내주는 글자", Clip());
+    }
+
+    /// <summary>0.2.1 의 3번: 앱 화면 일이 쉬지 않고 밀려도, 복사하는 사이 뗀 키가 눌린 채 남지 않는다</summary>
+    private static async Task LettingGoWhileBusy()
     {
         using var app = new TrayApp(new Http(new Stub()));
         using var game = new Game("Path of Exile 2") { Gives = Item("ko_magic_boots") };
         await Task.Delay(300);
-        async Task<string> Press() // 안내는 시세에 곧 가려질 수 있어 계속 본다
+        bool busy = false;
+        void Work() { Thread.SpinWait(2000); if (busy) Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Normal, Work); }
+        List<string> stuck = [];
+        for (int i = 0; i < 40; i++)
         {
-            await Person.Combo(Ctrl, D);
-            var said = "";
-            for (int i = 0; i < 60; i++) { await Task.Delay(25); said += Texts(); }
-            return said;
+            busy = true;
+            for (int k = 0; k < 4; k++) Work();
+            await Person.Then((Ctrl, true), (Shift, true), (E, true), (-(10 + i * 2), false), (Shift, false), (Ctrl, false), (E, false));
+            await Task.Delay(300);
+            busy = false;
+            if (Held() != "없음") { stuck.Add($"{10 + i * 2}ms {Held()}"); foreach (int k in new[] { Ctrl, Shift, 0xA4 }) Person.Key(k, false); }
+            await Task.Delay(120);
         }
-        Others.Attachment(files: 1);
-        Check("[C] 첨부 내용을 되돌리지 못하면 알림", (await Press()).Contains("되돌릴 수 없는 종류"), "");
-        Others.Attachment(files: 0); // 내용을 내주지 않는 다른 형식이 글자와 섞여 있는 것(엑셀 등)
-        var plain = await Press();
-        Check("[C] 글자가 되돌아오면 알리지 않음", !plain.Contains("되돌릴 수 없는 종류") && Clip() == "글자", Clip());
+        Check("[1] 화면 일이 밀린 채 손 떼기(40번): 눌린 채 남는 키 없음", stuck.Count == 0, string.Join(", ", stuck));
     }
 
     /// <summary>2번: 다른 프로그램이 클립보드를 쥐고 있을 때</summary>
@@ -309,6 +412,8 @@ internal static class Regression
     }
 
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vk);
+    [DllImport("user32.dll")] private static extern bool GetCursorPos(out Native.POINT p);
+    [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
 }
 
 /// <summary>키보드를 누르는 사람(표식 없는 입력)</summary>

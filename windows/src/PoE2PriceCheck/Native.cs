@@ -98,6 +98,10 @@ internal static class Native
     [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] devices, uint count, uint size);
     [DllImport("user32.dll")] public static extern uint GetRawInputData(IntPtr input, uint command, out RAWKEY data, ref uint size, uint header);
 
+    [DllImport("user32.dll", EntryPoint = "PeekMessageW")]
+    public static extern bool PeekMessage(out System.Windows.Interop.MSG message, IntPtr window, uint first, uint last, uint remove);
+    [DllImport("user32.dll", EntryPoint = "DispatchMessageW")] public static extern IntPtr DispatchMessage(ref System.Windows.Interop.MSG message);
+
     public static bool IsDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
 
     // 클립보드

@@ -165,9 +165,10 @@ internal sealed class ClipboardKeeper : IDisposable
     public void Dispose()
     {
         _turn++;
-        if (_owed is { } owed) _thread.Invoke(() => GiveBackNow(owed), DispatcherPriority.Normal, CancellationToken.None, TimeSpan.FromSeconds(LateSeconds));
+        try { if (_owed is { } owed) _thread.Invoke(() => GiveBackNow(owed), DispatcherPriority.Normal, CancellationToken.None, TimeSpan.FromSeconds(LateSeconds)); }
+        catch (TimeoutException) { } // 다른 프로그램이 내용을 늦게 내줘 이 스레드가 묶여 있다. 끄는 일을 막지 않는다
         _owed = null;
-        _thread.InvokeShutdown();
+        _thread.BeginInvokeShutdown(DispatcherPriority.Send); // 묶여 있을 수 있어 끝나기를 기다리지 않는다
     }
 
     private void GiveBackNow(ClipboardSnapshot owed)

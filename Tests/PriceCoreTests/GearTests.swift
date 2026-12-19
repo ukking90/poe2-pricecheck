@@ -104,7 +104,7 @@ final class GearTests: XCTestCase {
         XCTAssertEqual(g.entries[.ring2]?.text, "b")
     }
 
-    /// 2번 무기 칸(사용자 요청 2026-12-17): 고른 칸에 기억, 같은 텍스트면 묻지 않고 그 칸, 다른 무기면 칸을 묻는다
+    /// 2번 무기 칸: 고른 칸에 기억, 같은 텍스트면 묻지 않고 그 칸, 다른 무기면 칸을 묻는다
     func testRememberWeaponIntoSecondSlot() throws {
         let url = tempFile("my-gear.json")
         let p = Pricer(dataDirectory: ParserTests.dataDir, config: PricerConfig(), gearFile: url)

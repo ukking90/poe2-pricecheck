@@ -6,7 +6,8 @@ using System.Windows.Threading;
 namespace PoE2PriceCheck;
 
 /// <summary>마우스 옆 작은 미리보기(판정 배지 + 가격). 게임 포커스를 뺏지 않는다.
-/// 몇 초 뒤 / 마우스가 멀어지면 / Esc 로 사라지고, 누르면 상세보기가 열린다. 보일 때만 창을 만들고 닫으면 놓는다.</summary>
+/// 몇 초 뒤 / 마우스가 멀어지면 / Esc 로 사라지고, 누르면 상세보기가 열린다. 보일 때만 창을 만들고 닫으면 놓는다.
+/// 놓치면 안 되는 안내(Notice)는 다른 내용 아래에 붙고, 그 내용이 먼저 닫히면 혼자 남는다.</summary>
 internal sealed class PreviewPanel
 {
     private PreviewWindow? _window;
@@ -17,6 +18,10 @@ internal sealed class PreviewPanel
     private DateTime? _hideAt;
     /// <summary>대기 카운트다운(보이는 동안만)</summary>
     private (DateTime Until, TextBlock Label)? _countdown;
+    /// <summary>안내가 사라질 때(없으면 null)</summary>
+    private DateTime? _noticeUntil;
+    /// <summary>안내만 남아 있다</summary>
+    private bool _noticeOnly;
 
     public event Action<ParsedItem>? Clicked;
 
@@ -31,6 +36,14 @@ internal sealed class PreviewPanel
     /// <summary>둘째 줄부터는 도움말이라 작게</summary>
     public void Message(string text, double seconds, Native.POINT? at = null) =>
         Show(Ui.Stack(2, text.Split('\n').Select((line, i) => i == 0 ? Ui.Label(line, 13) : Ui.Label(line, 12, Ui.Sub))), at, seconds);
+
+    /// <summary>시세가 뜨고 닫히는 것과 관계없이 seconds 동안 보이는 안내. Esc 로 닫는다. 혼자 남았을 때는 누르면 닫힌다</summary>
+    public void Notice(string text, double seconds = 8)
+    {
+        if (_window == null) Show(null, Mouse, null);
+        _noticeUntil = DateTime.UtcNow.AddSeconds(seconds);
+        _window!.SetNotice(Ui.Stack(2, text.Split('\n').Select((line, i) => Ui.Label(line, 12, i == 0 ? Ui.Orange : Ui.Sub))));
+    }
 
     /// <summary>거래소 한도 때문에 기다려야 함: 남은 초를 줄여 보인다. 내 장비 비교는 로컬이라 같이 보인다.</summary>
     public void Waiting(DateTime until, GearResult? gear, double seconds, Native.POINT? at = null)
@@ -86,24 +99,34 @@ internal sealed class PreviewPanel
 
     // 창
 
-    private void Show(UIElement content, Native.POINT? at, double? seconds, Action? click = null)
+    /// <param name="content">null 이면 안내만</param>
+    private void Show(UIElement? content, Native.POINT? at, double? seconds, Action? click = null)
     {
+        _noticeOnly = content == null;
         _anchor = at ?? _anchor;
         _mouseWhenShown = Mouse;
         _countdown = null;
         _hideAt = seconds is { } s ? DateTime.UtcNow.AddSeconds(s) : null;
         _window ??= new PreviewWindow();
-        _window.Set(content, click == null ? null : () => { Hide(); click(); });
+        _window.Set(content, content == null ? Close : click == null ? null : () => { Hide(); click(); });
         _window.Open(_anchor);
         // 앞서 누른 Esc 를 지운다(낮은 비트 = 지난번 물은 뒤 눌렸는지)
         Native.GetAsyncKeyState(Native.VK_ESCAPE);
         _watch.Start();
     }
 
+    /// <summary>지금 내용을 닫는다. 아직 보여야 할 안내가 있으면 그것만 남긴다</summary>
     public void Hide()
     {
+        if (_window != null && DateTime.UtcNow < _noticeUntil) Show(null, null, null);
+        else Close();
+    }
+
+    /// <summary>안내까지 모두 닫는다</summary>
+    public void Close()
+    {
         _watch.Stop();
-        _countdown = null;
+        (_countdown, _noticeUntil) = (null, null);
         _window?.Close();
         _window = null;
     }
@@ -113,7 +136,9 @@ internal sealed class PreviewPanel
     {
         if (_window == null) return;
         if (_countdown is { } c) c.Label.Text = WaitText(c.Until);
-        if (DateTime.UtcNow >= _hideAt || Native.GetAsyncKeyState(Native.VK_ESCAPE) != 0 || _window.IsMouseFarFrom(_mouseWhenShown)) Hide();
+        if (DateTime.UtcNow >= _noticeUntil) { _noticeUntil = null; _window.SetNotice(null); }
+        if (Native.GetAsyncKeyState(Native.VK_ESCAPE) != 0 || (_noticeOnly && _noticeUntil == null)) Close();
+        else if (!_noticeOnly && (DateTime.UtcNow >= _hideAt || _window.IsMouseFarFrom(_mouseWhenShown))) Hide();
     }
 
     internal static Border Frame(UIElement content) => new()
@@ -124,21 +149,31 @@ internal sealed class PreviewPanel
     private sealed class PreviewWindow : FloatingWindow
     {
         private Action? _click;
+        private readonly Border _body = new(), _notice = new();
 
         public PreviewWindow() : base(transparent: true)
         {
             Background = Brushes.Transparent;
             SizeToContent = SizeToContent.WidthAndHeight;
+            Content = Frame(Ui.Stack(0, _body, _notice));
             // 누르는 것까지 이 창이 받고 뗄 때 연다: 누르자마자 사라지면 떼는 입력이 게임으로 간다
             MouseLeftButtonUp += (_, _) => _click?.Invoke();
         }
 
-        public void Set(UIElement content, Action? click)
+        public void Set(UIElement? content, Action? click)
         {
-            Content = Frame(content);
+            _body.Child = content;
+            Gap();
             _click = click;
             Cursor = click == null ? null : System.Windows.Input.Cursors.Hand;
         }
+
+        public void SetNotice(UIElement? notice)
+        {
+            _notice.Child = notice;
+            Gap();
+        }
+        private void Gap() => _notice.Margin = new(0, _body.Child != null && _notice.Child != null ? 8 : 0, 0, 0);
 
         public void Open(Native.POINT anchor)
         {

@@ -16,7 +16,7 @@ public sealed class FairLearner(string? filePath)
     public sealed record Run(string TradeCategory, double Seconds, int Requests, int Samples);
 
     private static readonly TimeSpan RefreshAfter = TimeSpan.FromDays(3);
-    /// <summary>사용자 결정(2026-12-15): 배운 비중은 7일만 보관</summary>
+    /// <summary>배운 비중은 7일만 보관</summary>
     private static readonly TimeSpan ExpireAfter = TimeSpan.FromDays(7);
     /// <summary>빌드 관련(석궁 전술가) — 조회 횟수보다 먼저</summary>
     internal static readonly string[] BuildPriority = ["weapon.crossbow"];

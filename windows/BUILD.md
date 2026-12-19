@@ -46,6 +46,7 @@
 dotnet test windows/tests/PriceCore.Tests
 windows/tests/parity/run.sh             # Swift 계산부와 결과 비교(맥에서만, 거래소를 부르지 않음)
 windows/tests/update/run.sh <작업 폴더>  # 시험용 0.2.0~0.2.2 를 만들어 가짜 GitHub 에서 업데이트(Wine)
+windows/tests/update/real.sh <작업 폴더> 0.2.0 0.2.1   # 공개한 뒤: 진짜 GitHub 에서 0.2.0 을 받아 깔고 0.2.1 로 업데이트(Wine)
 dotnet run --project windows/src/PriceCli -- <템 텍스트 파일> [리그] [--detail]   # 실제 조회
 ```
 

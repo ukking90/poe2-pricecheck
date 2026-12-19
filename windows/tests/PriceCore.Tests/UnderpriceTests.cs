@@ -3,7 +3,7 @@ using static PriceCore.Tests.Fixture;
 
 namespace PriceCore.Tests;
 
-/// <summary>과소평가 방지(사용자 원칙 2026-12-15): 싸게 판정할 때만 비대칭으로 조심한다</summary>
+/// <summary>과소평가 방지: 싸게 판정할 때만 비대칭으로 조심한다</summary>
 public class UnderpriceTests
 {
     private static readonly VerdictRule Rule = new();

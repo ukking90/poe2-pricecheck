@@ -1,6 +1,6 @@
 import Foundation
 
-/// 적정가 비중을 앱이 켜져 있는 동안 미리, 천천히 배운다(사용자 지시: 조회할 때 배우지 말고 주기적으로).
+/// 적정가 비중을 앱이 켜져 있는 동안 미리, 천천히 배운다. 조회할 때는 배우지 않는다.
 ///
 /// - 순서: 빌드 관련 종류(석궁) → 많이 조회한 종류 → 주요 방어구·장신구 → 나머지 무기·방패류
 /// - 한 종류 = 가격대 5개 검색 + 매물 받기 10번(약 100개), 요청 15회
@@ -17,7 +17,7 @@ public actor FairLearner {
     }
 
     public static let refreshAfter: TimeInterval = 3 * 86_400
-    /// 사용자 결정(2026-12-15): 배운 비중은 7일만 보관
+    /// 배운 비중은 7일만 보관
     public static let expireAfter: TimeInterval = 7 * 86_400
     /// 사용자 빌드 관련(석궁 전술가) — 조회 횟수보다 먼저
     public static let buildPriority = ["weapon.crossbow"]

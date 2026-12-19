@@ -222,6 +222,12 @@ internal static class Smoke
         panel.Choice("어느 무기 칸에 기억할까요? — 재앙 쇠뇌 (포격 석궁)", "지금: 1번 무기 비어 있음 · 2번 무기 비어 있음", [("1번 무기", () => { }), ("2번 무기", () => { })], 30);
         await Task.Delay(200);
         Grab("preview-09-choice");
+        panel.Notice("복사해 둔 것은 되돌릴 수 없는 종류였어요(메일 첨부 등)\n필요하면 다시 복사해 주세요", 1);
+        panel.Result(boots, await p.Preview(boots), 30, Corner());
+        await Task.Delay(200);
+        Native.GetWindowRect(hwnd, out r);
+        Check("안내가 붙은 시세도 화면 안에 뜸", r.Right < Corner().X + 5 && r.Bottom < Corner().Y + 5 && r.Left >= 0, $"{r.Left},{r.Top} ~ {r.Right},{r.Bottom}");
+        Grab("preview-11-notice");
         panel.Message(CopySetting.NothingCopiedMessage("Ctrl+Alt+C"), 1);
         await Task.Delay(200);
         Grab("preview-10-message");

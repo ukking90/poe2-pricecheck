@@ -1,6 +1,6 @@
 import Foundation
 
-/// 내 장비와 비교(사용자 요청 2026-12-15, 기준: Maxroll 1.0 석궁 전술가 가이드).
+/// 내 장비와 비교(기준: Maxroll 1.0 석궁 전술가 가이드).
 /// 거래소를 부르지 않고 로컬에서만 판단한다: 기억한 내 장비 텍스트 + 빌드 우선순위 데이터.
 
 // MARK: - 부위
@@ -48,7 +48,7 @@ public enum GearSlot: String, Codable, CaseIterable, Sendable {
     }
 
     var isRing: Bool { self == .ring1 || self == .ring2 }
-    /// 무기 세트 1번·2번(사용자 요청 2026-12-17: 2번 무기 칸)
+    /// 무기 세트 1번·2번(2번 무기 칸)
     var isWeapon: Bool { self == .weapon || self == .weapon2 }
 }
 

@@ -29,7 +29,7 @@ internal sealed class TrayApp : IDisposable
                              Path.Combine(AppSettings.Folder, "fair-weights.json"), Path.Combine(AppSettings.Folder, "my-gear.json"), http,
                              Path.Combine(AppSettings.Folder, "trade-wait.json"));
         _copier = new ItemCopier(_keys);
-        _copier.Clipboard.Lost += why => _preview.Message(why, 6, PreviewPanel.Mouse);
+        _copier.Clipboard.Lost += why => _preview.Notice(why);
         _preview.Clicked += item => OpenDetail(item, PreviewPanel.Mouse);
         RegisterKeys();
         StartLearning();
@@ -61,7 +61,7 @@ internal sealed class TrayApp : IDisposable
     {
         _updater.Dispose();
         _keys.Dispose();
-        _preview.Hide();
+        _preview.Close();
         _tray.Dispose();
         _copier.Dispose(); // 맡아 둔 클립보드를 돌려주느라 3초까지 걸릴 수 있어 화면에서 사라진 뒤에 한다
         // 조회 횟수(종류 순서용)를 비중 파일에 남기고 학습을 멈춘다. 최대 1초만 기다림

@@ -1,7 +1,7 @@
 import XCTest
 @testable import PriceCore
 
-/// 과소평가 방지(사용자 원칙 2026-12-15): 싸게 판정할 때만 비대칭으로 조심한다
+/// 과소평가 방지: 싸게 판정할 때만 비대칭으로 조심한다
 final class UnderpriceTests: XCTestCase {
     func fixture(_ name: String) throws -> String {
         try String(contentsOf: GearTests.fixtures.appendingPathComponent(name), encoding: .utf8)

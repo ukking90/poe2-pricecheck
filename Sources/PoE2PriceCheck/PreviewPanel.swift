@@ -218,7 +218,7 @@ final class PreviewController {
                                                size: 11, weight: .semibold, color: .systemOrange))
             }
             if let sale = q.previewSale {
-                // 사용자 지시: 판매가 추천은 미리보기에 짧게. "확인 필요"면 싸게 내놓지 않게 숨김(상세에서 참고용)
+                // 판매가 추천은 미리보기에 짧게. "확인 필요"면 싸게 내놓지 않게 숨김(상세에서 참고용)
                 texts.addArrangedSubview(label("판매: 빨리 \(q.text(sale.quick)) · 적정 \(q.text(sale.fair))", size: 12, weight: .semibold))
             }
             if let fair = Self.fairLine(q) {
@@ -289,7 +289,7 @@ final class PreviewController {
         return (v - 0xAC00) % 28 == 0 ? "는" : "은"
     }
 
-    /// 미리보기 가격 줄 아래 한 줄(사용자 결정: 아래에 한 줄 더)
+    /// 미리보기 가격 줄 아래 한 줄
     static func fairLine(_ q: PriceQuote) -> String? {
         switch q.fair {
         case .notApplicable: return nil

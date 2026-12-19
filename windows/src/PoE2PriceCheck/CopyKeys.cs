@@ -67,12 +67,19 @@ internal sealed class CopyKeys : IDisposable
         for (int round = 0, matched = 0; round < 20 && matched < 2; round++)
         {
             await Task.Delay(20); // 그동안의 키 입력 기록이 도착하게
+            ReadPending();
             var wrong = Modifiers.Where(k => Native.IsDown(k) != _user[k]).Select(k => (Vk: k, Down: _user[k]))
                 // 기록을 못 받으면 손을 뗐는지 알 수 없다. 눌린 채 남는 것보다 낫게, 되누르지 않는다
                 .Where(k => _watching || !k.Down).ToArray();
             matched = wrong.Length == 0 ? matched + 1 : 0;
             if (wrong.Length > 0) Send(wrong);
         }
+    }
+
+    /// <summary>도착해 있는 기록을 모두 읽는다. 윈도우는 입력을 다른 일보다 나중에 꺼내 주므로, 화면 일이 밀려 있으면 손을 뗀 기록이 늦게 온다</summary>
+    private void ReadPending()
+    {
+        while (Native.PeekMessage(out var m, _window.Handle, Native.WM_INPUT, Native.WM_INPUT, 1)) Native.DispatchMessage(ref m); // 1 = 꺼내면서
     }
 
     private IntPtr OnMessage(IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled)

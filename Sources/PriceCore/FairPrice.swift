@@ -299,7 +299,7 @@ public enum FairTrainer {
     /// - 경계 바로 아래 10개도 따로 95% 이상(= 10개 모두 기준 이하)
     /// simplified: 표본이 가격대마다 20개라(FairLearner.bands, 5엑잘 이하는 20개뿐) 지금 표본으로는 이 조건을 넘는
     ///             경계가 거의 생기지 않는다 = 빠른 버림이 사실상 꺼지고 늘 조회한다(값나가는 템을 버릴 위험보다 낫다).
-    ///             켜려면 싼 가격대 표본을 더 모아야 한다(요청이 늘어 사용자 승인 필요).
+    ///             켜려면 싼 가격대 표본을 더 모아야 한다(그만큼 요청이 는다).
     static func trashBoundaries(_ oof: [(pred: Double, price: Double)], intercept: Double,
                                 exaltedPerDivine: Double) -> [FairModel.TrashBoundary] {
         let sorted = oof.sorted { $0.pred < $1.pred }

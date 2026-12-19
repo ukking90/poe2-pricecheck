@@ -96,7 +96,7 @@ EE2 는 Electron 이라 대기 중에도 Chromium 프로세스 여러 개가 떠
   - 중계를 쓰지 않고 poe.ninja 를 직접 부른다.
   - 화폐류: `poe.ninja/poe2/api/economy/exchange/current/overview?league=…&type=Currency|Runes|Essences|…`. 값은 디바인 단위다.
   - 고유템: `poe.ninja/poe2/api/economy/stash/current/item/overview?league=…&type=UniqueWeapons|UniqueArmours|…`.
-  - 받은 값은 메모리에 5분만 두고, 디스크에 저장하지 않는다(사용자 요청: 시세는 자주 바뀜).
+  - 받은 값은 메모리에 5분만 두고, 디스크에 저장하지 않는다(시세는 자주 바뀜).
 
 ## 7. 한국어 지원 정리
 

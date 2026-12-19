@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 나눠 준 앱을 고치지 않고 설정 창의 단추를 누르고 글을 읽는 시험 조각(real.sh 가 쓴다). 배포물에 넣지 않는다 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+</Project>
