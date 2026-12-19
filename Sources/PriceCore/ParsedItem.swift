@@ -59,6 +59,32 @@ public struct ArmourProps: Sendable, Equatable {
     public var isEmpty: Bool { armour == nil && evasion == nil && energyShield == nil && spirit == nil }
 }
 
+/// 플라스크·호신부 속성 줄의 값(퀄리티·옵션이 반영된 값). 못 읽은 칸은 nil
+public struct FlaskProps: Sendable, Equatable {
+    public var life: Double?
+    public var mana: Double?
+    /// 회복 시간(플라스크) 또는 지속시간(호신부), 초
+    public var seconds: Double?
+    /// "2초마다 회복"처럼 되풀이하는지(고유 마나 플라스크 라비앙가의 혼백)
+    public var repeats = false
+    public var chargesUsed: Double?
+    public var chargesMax: Double?
+    /// 속성 칸의 그 밖의 줄: 호신부가 하는 일(예: "Grants Immunity to Freeze")
+    public var effects: [String] = []
+    /// 옵션 자리에 있지만 스탯 사전에 없는 줄. 비교에서 말없이 빠지지 않게 원문 그대로 보인다
+    public var unreadOptions: [String] = []
+    public var amount: Double? { life ?? mana }
+
+    /// 있어야 하는데 값을 못 얻은 속성 줄. 문구가 짐작과 다르면 생긴다(그 줄의 원문은 effects 에 남는다)
+    func missingLines(_ item: ParsedItem) -> [String] {
+        let charm = GearSlot.of(item)?.isCharm == true
+        var out: [String] = []
+        if seconds == nil || (!charm && amount == nil) { out.append(charm ? "지속 줄" : "회복 줄") }
+        if chargesUsed == nil || chargesMax == nil { out.append("충전 줄") }
+        return out
+    }
+}
+
 public struct ParsedItem: Sendable {
     public let lang: Lang
     public let itemClass: String
@@ -82,6 +108,8 @@ public struct ParsedItem: Sendable {
     public var isMirrored = false
     public var weapon = WeaponProps()
     public var armour = ArmourProps()
+    /// 플라스크·호신부일 때만
+    public var flask: FlaskProps?
     public var mods: [ParsedMod] = []
     /// 스탯 사전에 없는 줄(맛 글귀 등 포함)
     public var unknownLines: [String] = []

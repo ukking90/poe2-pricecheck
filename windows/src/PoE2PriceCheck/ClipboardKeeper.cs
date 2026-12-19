@@ -269,7 +269,8 @@ internal sealed class ClipboardKeeper : IDisposable
     /// <summary>게임이 아직 답하지 않은 복사 키가 있으면 늦게 올 수 있어 3초 동안 지켜본다.
     /// 사용자가 그사이 다른 것을 복사했으면(템 글자가 아님) 그것을 건드리지 않는다.</summary>
     /// <remarks>simplified: 이 3초 안에 사용자가 게임에서 직접 템을 복사하면 늦은 복사와 구분하지 못해 원래 것으로 되돌린다(README 에 적음).
-    /// 구분하려면 사용자가 누르는 키를 더 오래 기록해야 하는데, 지금은 복사 키를 보내는 0.1초 안팎만 기록한다.</remarks>
+    /// 구분하려면 사용자가 누르는 키를 더 오래 기록해야 하는데, 지금은 복사 키를 보내는 0.1초 안팎만 기록한다.
+    /// 게임이 이보다 늦게 복사하면 되돌리지 못한다. 더 오래 지켜보면 그만큼 사용자가 직접 복사한 템을 더 자주 지우게 되어 늘리지 않는다.</remarks>
     private async Task GiveBack(int turn, bool counted)
     {
         _late = DateTime.UtcNow.AddSeconds(LateSeconds);

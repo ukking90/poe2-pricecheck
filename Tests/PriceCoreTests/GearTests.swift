@@ -153,6 +153,144 @@ final class GearTests: XCTestCase {
         XCTAssertEqual(g.remember("other-text", item: bow), .weapon)
     }
 
+    /// 읽지 못한 장비 파일은 다음에 기억할 때 덮어쓰지 않고 이름을 바꿔 남긴다
+    func testBrokenGearFileIsNotOverwritten() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("broken-\(UUID().uuidString)/my-gear.json")
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let broken = "{\"version\":1,\"slots\":{\"belt\":{\"savedAt\":\"2026-12-16T14:48:21Z\",\"text\":\"belt-te"
+        try broken.write(to: url, atomically: true, encoding: .utf8)
+        let p = Pricer(dataDirectory: ParserTests.dataDir, config: PricerConfig(), gearFile: url)
+        _ = try p.rememberGear(try fixture("ko_magic_boots.txt"))
+        let files = try FileManager.default.contentsOfDirectory(at: url.deletingLastPathComponent(), includingPropertiesForKeys: nil)
+        XCTAssertTrue(files.contains { (try? String(contentsOf: $0, encoding: .utf8)) == broken }, "깨진 원본이 어디에도 안 남음")
+        // 새로 기억한 것은 원래 이름의 파일에 있고, 어느 파일을 남겼는지 알린다
+        XCTAssertEqual(Array(MyGear(fileURL: url).entries.keys), [.boots])
+        let kept = try XCTUnwrap(p.myGear.problemFiles.first)
+        XCTAssertTrue(kept.lastPathComponent.hasPrefix("my-gear.broken-"), kept.lastPathComponent)
+        XCTAssertEqual(p.myGear.problem, "읽지 못한 장비 파일을 남겨 둠: \(kept.lastPathComponent)")
+        XCTAssertEqual(p.gearSheet().problem, p.myGear.problem)
+        // 한 번 남긴 뒤에는 더 만들지 않는다
+        _ = try p.rememberGear(try fixture("ko_rare_boots_advanced.txt"))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: url.deletingLastPathComponent().path).count, 2)
+    }
+
+    /// 칸 하나만 잘못된 파일: 나머지 칸은 읽고, 쓰기 전에는 파일을 건드리지 않고, 쓸 때 원본을 남긴다. 플라스크 파일도 같다
+    func testOneBadSlotKeepsTheRest() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("bad-slot-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("my-gear.json"), flasks = dir.appendingPathComponent("my-gear-flasks.json")
+        func slot(_ n: String) -> String { "\"\(n)\":{\"savedAt\":\"2026-12-16T14:48:21Z\",\"text\":\"\(n)-text\"}" }
+        let gear = "{\"version\":1,\"slots\":{\(slot("belt")),\(slot("ring1")),\"helmet\":{\"savedAt\":\"2026-12-16T14:48:21Z\"}}}"
+        // 날짜만 없는 칸은 글이 있으니 읽은 것으로 친다
+        let charms = "{\"version\":1,\"slots\":{\(slot("charm1")),\"charm2\":{\"text\":\"charm2-text\"}}}"
+        try gear.write(to: url, atomically: true, encoding: .utf8)
+        try charms.write(to: flasks, atomically: true, encoding: .utf8)
+        let p = Pricer(dataDirectory: ParserTests.dataDir, config: PricerConfig(), gearFile: url)
+        XCTAssertEqual(Set(p.myGear.entries.keys), [.belt, .ring1, .charm1, .charm2])
+        XCTAssertEqual(p.myGear.problem, "장비 파일을 다 읽지 못함: my-gear.json — 다음에 기억할 때 이름을 바꿔 남김")
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), gear, "읽기만 해서는 바뀌지 않음")
+
+        _ = try p.rememberGear(try fixture("ko_magic_boots.txt"))
+        XCTAssertEqual(Set(MyGear(fileURL: url).entries.keys), [.belt, .ring1, .boots, .charm1, .charm2])
+        XCTAssertEqual(try String(contentsOf: try XCTUnwrap(p.myGear.problemFiles.first), encoding: .utf8), gear)
+        XCTAssertEqual(try String(contentsOf: flasks, encoding: .utf8), charms)
+
+        // 플라스크 파일이 잘렸을 때도 장비 칸은 그대로고 원본이 남는다
+        let cut = String(charms.prefix(60))
+        try cut.write(to: flasks, atomically: true, encoding: .utf8)
+        let q = Pricer(dataDirectory: ParserTests.dataDir, config: PricerConfig(), gearFile: url)
+        XCTAssertEqual(Set(q.myGear.entries.keys), [.belt, .ring1, .boots])
+        _ = try q.rememberGear(try fixture("ko_life_flask_magic.txt"))
+        let kept = try XCTUnwrap(q.myGear.problemFiles.first)
+        XCTAssertTrue(kept.lastPathComponent.hasPrefix("my-gear-flasks.broken-"))
+        XCTAssertEqual(try String(contentsOf: kept, encoding: .utf8), cut)
+        XCTAssertEqual(Set(MyGear(fileURL: url).entries.keys), [.belt, .ring1, .boots, .lifeFlask])
+    }
+
+    /// 지우기도 읽지 못한 파일은 남긴다. 폴더에 쓸 수 없으면 읽지 못한 파일을 덮어쓰지 않고 알린다
+    func testUnreadableFileSurvivesClearAndReadOnlyFolder() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("readonly-\(UUID().uuidString)")
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("my-gear.json")
+        try "깨짐".write(to: url, atomically: true, encoding: .utf8)
+        let boots = try fixture("ko_magic_boots.txt")
+
+        try fm.setAttributes([.posixPermissions: 0o500], ofItemAtPath: dir.path)
+        let p = Pricer(dataDirectory: ParserTests.dataDir, config: PricerConfig(), gearFile: url)
+        _ = try p.rememberGear(boots)
+        try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "깨짐")
+        XCTAssertTrue(p.myGear.hasUnsaved)
+        XCTAssertEqual(p.myGear.problem?.contains("장비 파일에 쓰지 못함: my-gear.json"), true)
+        // 다시 쓸 수 있게 되면 남기고 쓴다
+        _ = try p.rememberGear(try fixture("ko_rare_boots_advanced.txt"))
+        XCTAssertFalse(p.myGear.hasUnsaved)
+        XCTAssertEqual(MyGear(fileURL: url).entries.count, 1)
+
+        try "또 깨짐".write(to: url, atomically: true, encoding: .utf8)
+        let q = MyGear(fileURL: url)
+        q.clear()
+        XCTAssertFalse(fm.fileExists(atPath: url.path))
+        XCTAssertEqual(try String(contentsOf: try XCTUnwrap(q.problemFiles.first), encoding: .utf8), "또 깨짐")
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: dir.path).count, 2, "남긴 파일 둘은 이름이 겹치지 않음")
+    }
+
+    /// 켤 때 못 읽은 파일을 앱을 켜 둔 채 되살리면: 바로 다시 읽고, 다음에 기억해도 되살린 칸이 남는다. 플라스크 파일도 같다
+    func testRestoredGearFileIsMergedNotOverwritten() throws {
+        func slot(_ n: String, _ at: String = "2026-12-16T14:48:21Z") -> String { "\"\(n)\":{\"savedAt\":\"\(at)\",\"text\":\"\(n)-text\"}" }
+        func file(_ slots: String...) -> String { "{\"version\":1,\"slots\":{\(slots.joined(separator: ","))}}" }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("restored-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("my-gear.json"), flasks = dir.appendingPathComponent("my-gear-flasks.json")
+        func write(_ s: String, _ u: URL) throws { try s.write(to: u, atomically: true, encoding: .utf8) }
+        for u in [url, flasks] { try write("{\"version\":1,\"slots\":{\"belt\":{\"te", u) }
+        let p = Pricer(dataDirectory: ParserTests.dataDir, config: PricerConfig(), gearFile: url)
+        XCTAssertEqual(p.myGear.problem, "장비 파일을 다 읽지 못함: my-gear.json, my-gear-flasks.json — 다음에 기억할 때 이름을 바꿔 남김")
+        let before = try fixture("ko_rare_boots_advanced.txt")
+
+        // 되살리면 기억하기 전에도 보이고 알림이 사라진다. 반지는 빈 칸인 줄 알고 1번을 덮지 않는다
+        try write(file(slot("belt"), slot("boots"), slot("ring1"), slot("ring2", "2026-12-15T00:00:00Z"), slot("relic9")), url)
+        XCTAssertEqual(Set(p.myGear.entries.keys), [.belt, .boots, .ring1, .ring2])
+        XCTAssertEqual(p.myGear.problem, "장비 파일을 다 읽지 못함: my-gear-flasks.json — 다음에 기억할 때 이름을 바꿔 남김")
+        XCTAssertEqual(try p.rememberGear(try fixture("en_ring_implicit_advanced.txt"))?.slot, .ring2)
+        _ = try p.rememberGear(before)
+        try write(file(slot("charm1"), slot("charm2"), slot("lifeFlask")), flasks)
+        XCTAssertEqual(try p.rememberGear(try fixture("ko_charm_unique.txt"))?.slot, .charm3)
+        XCTAssertNil(p.myGear.problem)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path).count, 2, "멀쩡한 파일은 이름을 바꿔 남기지 않음")
+        let again = MyGear(fileURL: url)
+        XCTAssertEqual(Set(again.entries.keys), [.belt, .boots, .ring1, .ring2, .lifeFlask, .charm1, .charm2, .charm3])
+        XCTAssertEqual(again.entries[.ring1]?.text, "ring1-text")
+        XCTAssertEqual(again.entries[.boots]?.text, before)
+        XCTAssertTrue(try String(contentsOf: url, encoding: .utf8).contains("relic9-text"), "모르는 칸도 남음")
+    }
+
+    /// 깨진 파일을 남긴 뒤, 남긴 파일을 고쳐 제자리에 되돌려 놓아도 같다. 같은 칸이면 나중에 기억한 것이 남는다
+    func testKeptFilePutBackWhileRunning() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("put-back-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("my-gear.json")
+        try "깨짐".write(to: url, atomically: true, encoding: .utf8)
+        let p = Pricer(dataDirectory: ParserTests.dataDir, config: PricerConfig(), gearFile: url)
+        let boots = try fixture("ko_magic_boots.txt")
+        _ = try p.rememberGear(boots)
+        let kept = try XCTUnwrap(p.myGear.problemFiles.first)
+        try FileManager.default.removeItem(at: kept)
+        let slots = ["belt", "boots"].map { "\"\($0)\":{\"savedAt\":\"2026-12-16T14:48:21Z\",\"text\":\"\($0)-text\"}" }.joined(separator: ",")
+        try "{\"version\":1,\"slots\":{\(slots)}}".write(to: url, atomically: true, encoding: .utf8)
+        XCTAssertNil(p.myGear.problem, "남긴 파일이 없어졌으면 알리지 않음")
+        _ = try p.rememberGear(try fixture("ko_rare_crossbow.txt"), slot: .weapon)
+        let again = MyGear(fileURL: url).entries
+        XCTAssertEqual(Set(again.keys), [.belt, .boots, .weapon])
+        XCTAssertEqual(again[.belt]?.text, "belt-text")
+        XCTAssertEqual(again[.boots]?.text, boots)
+        // 지우면 되살린 파일도 지운다
+        p.myGear.clear()
+        XCTAssertTrue(p.myGear.entries.isEmpty)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path), [])
+    }
+
     /// 무기 비교: 기억한 무기 칸마다 한 줄(1번·2번 무기 대신). 저항은 그 칸의 무기 세트만 센다. 다른 부위는 그대로.
     func testWeaponCompareShowsEachRememberedSlot() throws {
         let profile = try BuildProfile.load(ParserTests.dataDir.appendingPathComponent("build-crossbow-tactician.json"))

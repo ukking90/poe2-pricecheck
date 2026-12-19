@@ -37,6 +37,32 @@ public sealed class ArmourProps
     public int? Armour, Evasion, EnergyShield, Spirit;
 }
 
+/// <summary>플라스크·호신부 속성 줄의 값(퀄리티·옵션이 반영된 값). 못 읽은 칸은 null</summary>
+public sealed class FlaskProps
+{
+    public double? Life, Mana;
+    /// <summary>회복 시간(플라스크) 또는 지속시간(호신부), 초</summary>
+    public double? Seconds;
+    /// <summary>"2초마다 회복"처럼 되풀이하는지(고유 마나 플라스크 라비앙가의 혼백)</summary>
+    public bool Repeats;
+    public double? ChargesUsed, ChargesMax;
+    /// <summary>속성 칸의 그 밖의 줄: 호신부가 하는 일(예: "Grants Immunity to Freeze")</summary>
+    public List<string> Effects = [];
+    /// <summary>옵션 자리에 있지만 스탯 사전에 없는 줄. 비교에서 말없이 빠지지 않게 원문 그대로 보인다</summary>
+    public List<string> UnreadOptions = [];
+    public double? Amount => Life ?? Mana;
+
+    /// <summary>있어야 하는데 값을 못 얻은 속성 줄. 문구가 짐작과 다르면 생긴다(그 줄의 원문은 Effects 에 남는다)</summary>
+    internal List<string> MissingLines(ParsedItem item)
+    {
+        bool charm = GearSlots.Of(item)?.IsCharm() == true;
+        List<string> lines = [];
+        if (Seconds == null || (!charm && Amount == null)) lines.Add(charm ? "지속 줄" : "회복 줄");
+        if (ChargesUsed == null || ChargesMax == null) lines.Add("충전 줄");
+        return lines;
+    }
+}
+
 public sealed class ParsedItem
 {
     public required Lang Lang { get; init; }
@@ -54,6 +80,8 @@ public sealed class ParsedItem
     public bool IsCorrupted, IsUnidentified, IsMirrored;
     public WeaponProps Weapon = new();
     public ArmourProps Armour = new();
+    /// <summary>플라스크·호신부일 때만</summary>
+    public FlaskProps? Flask;
     public List<ParsedMod> Mods = [];
     /// <summary>스탯 사전에 없는 줄(맛 글귀 등 포함)</summary>
     public List<string> UnknownLines = [];

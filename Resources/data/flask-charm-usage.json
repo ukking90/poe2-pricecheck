@@ -1,0 +1,30 @@
+{
+  "checked": "2026-12-17",
+  "source": "poe.ninja",
+  "url": "https://poe.ninja/poe2/builds",
+  "build": "젬링 군단병(소이 사격 + 기름 유탄)",
+  "short": "젬링",
+  "minLevel": 95,
+  "sample": 268,
+  "note": "캐릭터 268명이 낀 것을 이름별로 센 개수다(호신부는 한 사람이 여러 개를 낀다). 많이 쓴 종류일 뿐이고, 어떤 옵션이 좋은지는 이 통계에 없다.",
+  "uses": {
+    "lifeFlask": [
+      {"ref": "Ultimate Life Flask", "name": "극한의 생명력 플라스크", "base": "Ultimate Life Flask", "count": 259}
+    ],
+    "manaFlask": [
+      {"ref": "Ultimate Mana Flask", "name": "극한의 마나 플라스크", "base": "Ultimate Mana Flask", "count": 189},
+      {"ref": "Transcendent Mana Flask", "name": "초월한 마나 플라스크", "base": "Transcendent Mana Flask", "count": 31},
+      {"ref": "Lavianga's Spirits", "name": "라비앙가의 혼백", "base": "Gargantuan Mana Flask", "count": 30}
+    ],
+    "charm": [
+      {"ref": "Thawing Charm", "name": "해동 호신부", "base": "Thawing Charm", "count": 199},
+      {"ref": "Silver Charm", "name": "은 호신부", "base": "Silver Charm", "count": 106},
+      {"ref": "Dousing Charm", "name": "소화 호신부", "base": "Dousing Charm", "count": 81},
+      {"ref": "Stone Charm", "name": "돌 호신부", "base": "Stone Charm", "count": 81},
+      {"ref": "Golden Charm", "name": "황금 호신부", "base": "Golden Charm", "count": 71},
+      {"ref": "Nascent Hope", "name": "태동하는 희망", "base": "Thawing Charm", "count": 46},
+      {"ref": "The Fall of the Axe", "name": "도끼의 추락", "base": "Silver Charm", "count": 45},
+      {"ref": "For Utopia", "name": "유토피아를 위해", "base": "Stone Charm", "count": 36}
+    ]
+  }
+}

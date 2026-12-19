@@ -39,6 +39,14 @@ public struct ClientStrings: Sendable {
     public let grantsSkill: String
     /// 옵션이 아닌 정보 줄(홈·재장전·호신부 슬롯·메모) — 건너뛴다
     public let infoPrefixes: [String]
+    /// 플라스크·호신부 아이템 종류(생명력·마나는 사전 분류가 둘 다 Flask 라 종류 줄로 가른다)
+    public let lifeFlaskClass, manaFlaskClass, charmClass: String
+    /// 플라스크·호신부 속성 줄의 틀(정규식). n 회복량, s 초, u 사용당 충전, m 충전 최대치. "(augmented)"는 떼고 맞춘다.
+    /// 출처: 영어는 실제 복사 형식, 한국어는 poe2db.tw 한국어 쪽에 실린 게임 문구(실제 복사본으로 본 적 없음).
+    ///       "2초마다"는 영어 "every 2 Seconds"에 맞춘 추정이다.
+    public let flaskRecovery, flaskDuration, flaskCharges: String
+    /// 지금 남은 충전 줄. 쓸 때마다 바뀌므로 같은 템인지 볼 때 뺀다
+    public let flaskCurrent: String
 
     public static let ko = ClientStrings(
         itemClass: "아이템 종류: ",
@@ -66,7 +74,12 @@ public struct ClientStrings: Sendable {
         tierWord: "등급",
         cannotUseItem: "아이템 착용 불가. 아이템 효과 미적용",
         grantsSkill: "스킬 부여: ",
-        infoPrefixes: ["홈: ", "재장전 시간: ", "호신부 슬롯: ", "메모: ", "지도 등급: "]
+        infoPrefixes: ["홈: ", "재장전 시간: ", "호신부 슬롯: ", "메모: ", "지도 등급: "],
+        lifeFlaskClass: "생명력 플라스크", manaFlaskClass: "마나 플라스크", charmClass: "호신부",
+        flaskRecovery: #"^(?<s>[\d.,]+)초(?<every>마다| 동안) (?<n>[\d.,]+) (?<kind>생명력|마나) 회복$"#,
+        flaskDuration: #"^(?<s>[\d.,]+)초 지속$"#,
+        flaskCharges: #"^사용 시 충전 (?<m>[\d.,]+) 중 (?<u>[\d.,]+) 소모$"#,
+        flaskCurrent: "현재 충전량: "
     )
 
     public static let en = ClientStrings(
@@ -95,7 +108,12 @@ public struct ClientStrings: Sendable {
         tierWord: "Tier",
         cannotUseItem: "You cannot use this item. Its stats will be ignored",
         grantsSkill: "Grants Skill: ",
-        infoPrefixes: ["Sockets: ", "Reload Time: ", "Charm Slots: ", "Note: ", "Map Tier: "]
+        infoPrefixes: ["Sockets: ", "Reload Time: ", "Charm Slots: ", "Note: ", "Map Tier: "],
+        lifeFlaskClass: "Life Flasks", manaFlaskClass: "Mana Flasks", charmClass: "Charms",
+        flaskRecovery: #"^Recovers (?<n>[\d.,]+) (?<kind>Life|Mana) (?<every>over|every) (?<s>[\d.,]+) Seconds?$"#,
+        flaskDuration: #"^Lasts (?<s>[\d.,]+) Seconds?$"#,
+        flaskCharges: #"^Consumes (?<u>[\d.,]+) of (?<m>[\d.,]+) Charges on use$"#,
+        flaskCurrent: "Currently has "
     )
 
     public static func of(_ lang: Lang) -> ClientStrings { lang == .ko ? .ko : .en }

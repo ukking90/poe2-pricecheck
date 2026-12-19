@@ -157,9 +157,10 @@ internal static class Regression
         await Task.Delay(1300);
         Check("[2] 0.8초 늦은 복사 뒤에도 원래 클립보드", Clip() == "사용자가 복사해 둔 것" && game.Copies == 1, Clip().Split('\n')[0]);
 
-        // 안내를 보고 바로 다시 누른 경우: 늦은 것 두 개가 잇달아 온다
+        // 안내를 보고 바로 다시 누른 경우: 늦은 것 두 개가 잇달아 온다.
+        // 앞 조회는 0.71초쯤에 끝난다. 그 전에 누른 키는 "한 번에 하나만"이라 무시되므로 넉넉히 뒤에 누른다
         await Person.Combo(Ctrl, D);
-        await Task.Delay(650);
+        await Task.Delay(900);
         await Person.Combo(Ctrl, D);
         await Task.Delay(3500);
         Check("[2] 늦은 복사 두 번이 겹쳐도 원래 클립보드", Clip() == "사용자가 복사해 둔 것" && game.Copies == 3, $"복사 {game.Copies}번, {Clip().Split('\n')[0]}");

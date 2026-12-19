@@ -102,6 +102,8 @@ public struct PriceQuote: Sendable {
     public var learnedBelowExalted: Double?
     /// 내 장비와 비교(로컬). 캐시에 넣지 않고 조회 때마다 새로 계산
     public var gear: GearResult?
+    /// 플라스크·호신부: 내 것과 무엇이 다른지(로컬). gear 와 같이 조회 때마다 새로 계산
+    public var flask: FlaskResult?
     /// "확인 필요"로 올린 까닭(UnderpriceGuard)
     public var checkReasons: [String] = []
     /// 비슷한 매물이 없어 조건 하나를 풀어 찾은 값(비교가 덜 정확)

@@ -48,6 +48,7 @@ public final class Pricer: @unchecked Sendable {
     public let myGear: MyGear
     private var _profile: BuildProfile?
     private var profileLoaded = false
+    private var _flaskGuide: FlaskGuide?
 
     public init(dataDirectory: URL, config: PricerConfig, cookie: @escaping @Sendable () -> String? = { nil },
                 fairFile: URL? = nil, gearFile: URL? = nil) {
@@ -58,8 +59,10 @@ public final class Pricer: @unchecked Sendable {
         fair = FairLearner(fileURL: fairFile)
         myGear = MyGear(fileURL: gearFile)
         profileURL = dataDirectory.appendingPathComponent("build-crossbow-tactician.json")
+        self.dataDirectory = dataDirectory
     }
     private let profileURL: URL
+    private let dataDirectory: URL
 
     /// 빌드 우선순위(Maxroll 기준, 처음 쓸 때 한 번 읽음)
     public var profile: BuildProfile? {
@@ -68,7 +71,16 @@ public final class Pricer: @unchecked Sendable {
         return _profile
     }
 
-    /// 장착한 템 텍스트를 내 장비로 기억한다. 장비가 아니면 nil. slot: 사용자가 고른 무기 칸(1번·2번).
+    /// 플라스크·호신부 옵션 표와 많이 쓴 종류(처음 쓸 때 한 번 읽음)
+    public var flaskGuide: FlaskGuide {
+        lock.lock(); defer { lock.unlock() }
+        if let g = _flaskGuide { return g }
+        let g = FlaskGuide(directory: dataDirectory)
+        _flaskGuide = g
+        return g
+    }
+
+    /// 장착한 템 텍스트를 내 장비로 기억한다. 장비가 아니면 nil. slot: 사용자가 고른 칸(무기 1번·2번, 호신부 1~3).
     public func rememberGear(_ text: String, slot: GearSlot? = nil) throws -> (slot: GearSlot, item: ParsedItem)? {
         let item = try parse(text)
         guard let slot = myGear.remember(text, item: item, slot: slot) else { return nil }
@@ -79,6 +91,13 @@ public final class Pricer: @unchecked Sendable {
     public func gearNeedsWeaponChoice(_ text: String) throws -> ParsedItem? {
         let item = try parse(text)
         return myGear.needsWeaponChoice(text, item: item) ? item : nil
+    }
+
+    /// 기억하기 전에 어느 칸인지 물어야 하면 그 템과 고를 칸들(무기 1번·2번, 호신부 1~3). 아니면 nil
+    public func gearSlotChoices(_ text: String) throws -> (item: ParsedItem, slots: [GearSlot])? {
+        let item = try parse(text)
+        let slots = myGear.slotChoices(text, item: item)
+        return slots.isEmpty ? nil : (item, slots)
     }
 
     /// 기억한 내 장비의 원소 저항 합계(불/냉/번). 설정에서 장비 밖 저항을 구할 때 쓴다.
@@ -96,6 +115,17 @@ public final class Pricer: @unchecked Sendable {
         guard GearSlot.of(item) != nil, !myGear.entries.isEmpty, let profile else { return nil }
         let gear = myGear.parsed { try self.parse($0) }
         return GearCompare.compare(item, gear: gear, profile: profile, resistOffset: config.resistOffset)
+    }
+
+    /// 플라스크·호신부를 내 것과 비교(로컬, 거래소 호출 없음). 플라스크·호신부가 아니면 nil.
+    public func flaskResult(_ item: ParsedItem) -> FlaskResult? {
+        guard GearSlot.of(item)?.isFlaskOrCharm == true else { return nil }
+        return FlaskCompare.compare(item, gear: myGear.parsed { try self.parse($0) }, guide: flaskGuide)
+    }
+
+    /// 내 장비 화면에 보일 내용
+    public func gearSheet() -> GearSheet {
+        GearSheet.make(gear: myGear.parsed { try self.parse($0) }, guide: flaskGuide, problem: myGear.problem)
     }
 
     /// 앱이 켜져 있는 동안 적정가 비중을 미리 배운다(조회 때 배우지 않음)
@@ -138,6 +168,7 @@ public final class Pricer: @unchecked Sendable {
     public func preview(_ item: ParsedItem) async throws -> PriceQuote {
         var q = try await asUser { try await self.previewInner(item) }
         q.gear = gearResult(item)
+        q.flask = flaskResult(item)
         return q
     }
 
@@ -292,6 +323,7 @@ public final class Pricer: @unchecked Sendable {
     public func detail(_ item: ParsedItem, plan: SearchPlan?) async throws -> PriceQuote {
         var q = try await asUser { try await self.detailInner(item, plan: plan) }
         q.gear = gearResult(item)
+        q.flask = flaskResult(item)
         return q
     }
 
@@ -348,9 +380,9 @@ public final class Pricer: @unchecked Sendable {
     }
 
     /// 거래소 대기 오류면 (끝나는 시각, 내 장비 비교). 장비 비교는 로컬 계산이라 차단 중에도 보인다(교차검증 N5).
-    public func waiting(for error: Error, item: ParsedItem?, now: Date = Date()) -> (until: Date, gear: GearResult?)? {
+    public func waiting(for error: Error, item: ParsedItem?, now: Date = Date()) -> (until: Date, gear: GearResult?, flask: FlaskResult?)? {
         guard case PriceError.rateLimited(let s) = error else { return nil }
-        return (now.addingTimeInterval(TimeInterval(s)), item.flatMap { gearResult($0) })
+        return (now.addingTimeInterval(TimeInterval(s)), item.flatMap { gearResult($0) }, item.flatMap { flaskResult($0) })
     }
 
     // MARK: -

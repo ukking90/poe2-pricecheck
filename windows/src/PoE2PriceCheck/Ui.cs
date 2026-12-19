@@ -35,6 +35,19 @@ internal static class Ui
         TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap, TextTrimming = wrap ? TextTrimming.None : TextTrimming.CharacterEllipsis,
     };
 
+    /// <summary>lines 줄까지만 보이고, 넘치면 끝에 "…"가 붙는 글(미리보기가 커지지 않게). 줄 높이를 정해 두어야 몇 줄인지 셀 수 있다</summary>
+    public static TextBlock Short(string text, int lines, double size = 12, Brush? color = null, bool bold = false)
+    {
+        var t = Label(text, size, color, bold);
+        (t.TextTrimming, t.LineStackingStrategy, t.LineHeight) = (TextTrimming.CharacterEllipsis, LineStackingStrategy.BlockLineHeight, Math.Ceiling(size * 1.4));
+        t.MaxHeight = lines * t.LineHeight;
+        return t;
+    }
+
+    /// <summary>상위권이 많이 쓴 종류와 내게 없는 종류(상세와 내 장비 창이 같이 쓴다)</summary>
+    public static UIElement Popular(FlaskPopular p, bool source = true) =>
+        Stack(1, Label(p.Title, 12, Sub, bold: true), Label(p.Kinds, 13), Label(p.Missing, 13, bold: true), source ? Label(p.Source, 11, Faint) : null);
+
     public static Border Badge(Verdict v) => new()
     {
         Background = BadgeColor(v), CornerRadius = new(6), Padding = new(9, 4, 9, 5), VerticalAlignment = VerticalAlignment.Center,

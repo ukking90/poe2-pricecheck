@@ -137,10 +137,91 @@ def listing(i, cls, band):
                 item=dict(baseType=base["name"], rarity="Rare", ilvl=rnd.randint(20, 82), extended=ext, explicitMods=mods))
 
 
+# 플라스크·호신부: 옵션 표의 모든 옵션과 고유템을 두 언어, 고급·일반 복사로. 못 읽는 줄·빠진 줄·쉼표 소수점도 섞는다
+F = {
+    "ko": dict(cls=dict(lifeFlask="생명력 플라스크", manaFlask="마나 플라스크", charm="호신부"), life="생명력", mana="마나", un="미확인",
+               over="{s}초 동안 {n} {k} 회복", every="{s}초마다 {n} {k} 회복", lasts="{s}초 지속", uses="사용 시 충전 {m} 중 {u} 소모", now="현재 충전량: {u}", odd=["{s}초 동안 {k} {n} 회복", "지속 {s}초", "충전 {u}/{m} 사용"],
+               job=["동결에 면역", "냉각에 면역", "냉기 저항 +25%"], when="동결될 때 사용", unknown="처음 보는 옵션 12{r}% 증가", hint="(플라스크는 사용하면 효과가 적용됩니다)"),
+    "en": dict(cls=dict(lifeFlask="Life Flasks", manaFlask="Mana Flasks", charm="Charms"), life="Life", mana="Mana", un="Unidentified",
+               over="Recovers {n} {k} over {s} Seconds", every="Recovers {n} {k} every {s} Seconds", lasts="Lasts {s} Seconds", uses="Consumes {u} of {m} Charges on use", now="Currently has {u} Charges", odd=["Restores {n} {k} in {s} Seconds", "Lasts for {s}", "Uses {u}/{m} Charges"],
+               job=["Grants Immunity to Freeze", "Grants Immunity to Chill", "+25% to Cold Resistance"], when="Used when you become Frozen", unknown="12{r}% increased Something New", hint="(Flasks apply their effect when used)"),
+}
+TABLE = json.loads((root / "Resources/data/flask-charm-options.json").read_text(encoding="utf-8"))
+frnd = random.Random(19)
+
+
+def flask(lang, slot, i, options, unique=None, clean=False):
+    """옵션 표의 옵션들(또는 고유 이름 하나)로 템 하나. clean 이면 늘 다 읽히는 모양"""
+    d, w, f, adv = data[lang], W[lang], F[lang], frnd.random() < 0.5
+    odd = lambda p: not clean and frnd.random() < p
+    num = lambda v: f"{v:,}" if frnd.random() < 0.7 else str(v)
+    sec = lambda: frnd.choice(["3", "5", "3.60", "3,30", "4.5", "2.89"])
+    aug = lambda: " (augmented)" if frnd.random() < 0.5 else ""
+    bases = [x for x in d["items"] if x["ns"] == "I" and x["cat"] == ("Charm" if slot == "charm" else "Flask") and (slot == "charm" or x["ref"].endswith("Life Flask" if slot == "lifeFlask" else "Mana Flask"))]
+    base = unique["base"] if unique else frnd.choice(bases)["name"]
+    if unique: base = next((x["name"] for x in d["items"] if x["ref"] == unique["base"] and x["ns"] == "I"), base)
+    if not unique and slot == "charm" and odd(0.05): base = "정화의 호신부" if lang == "ko" else "Cleansing Charm"
+    unid = odd(0.06)
+    rarity = "unique" if unique else "magic" if options else "normal"
+    name = [base] if unid or rarity == "normal" else [unique["name"], base] if unique else [f"날쌘 {base}" if frnd.random() < 0.7 else base]
+    vals = dict(n=num(frnd.choice([46, 310, 355, 920, 1104, 1642])) + aug(), k=f["life" if slot == "lifeFlask" else "mana"], s=sec(), u=f"{frnd.choice([7, 10, 20, 29, 40])}{aug()}", m=f"{frnd.choice([40, 66, 75])}{aug()}")
+    prop = [w["q"].format(frnd.randint(1, 20))] if frnd.random() < 0.6 else []
+    first = f["lasts"] if slot == "charm" else f["every"] if frnd.random() < 0.15 else f["over"]
+    if odd(0.12): first = f["odd"][1 if slot == "charm" else 0]
+    if not odd(0.05): prop.append(first.format(**vals))
+    if not odd(0.05): prop.append((f["odd"][2] if odd(0.08) else f["uses"]).format(**vals))
+    prop.append(f["now"].format(**vals))
+    if slot == "charm": prop.append(frnd.choice(f["job"]))
+    t = [f"{w['cls']}{f['cls'][slot]}", f"{w['rar']}{w['R'][rarity]}", *name, "--------", *prop, "--------", w["req"].format(60, 1), "--------", f"{w['ilvl']}{frnd.randint(1, 86)}", "--------"]
+    if unid: return f"flask-{lang}-{i}", "\n".join(t + [f["un"]])
+    if slot == "charm": t += ([f"{{ {w['imp']} }}"] if adv else []) + [f["when"] + ("" if adv or odd(0.2) else " (implicit)"), "--------"]
+    for o in options:
+        if adv: t.append(f"{{ {w['pre' if o['gen'] == 'prefix' else 'suf']} \"이름\" ({w['tier']}: {frnd.randint(1, max(o['tiers'], 1))}) — x }}")
+        for s in o["stats"]:
+            pool = [m["text"] for m in d["mods"] if m["ref"] == s["ref"]]
+            sign = "감소" if lang == "ko" else "reduced"
+            less = [x for x in pool if sign in x or "less" in x]
+            text = frnd.choice(less if s.get("best") and s["best"][0] < 0 and less else [x for x in pool if x not in less] or pool)
+            lo, hi = sorted(abs(b) for b in s.get("best") or [1, 1])
+            v = frnd.choice([lo, hi, round(lo * 0.6, 2)])
+            v = int(v) if v == int(v) else v
+            t.append(text.replace("#", f"{v}({lo:g}-{hi:g})" if adv and frnd.random() < 0.8 else str(v)))
+    if unique:
+        refs = frnd.sample([m for m in d["mods"] if "Flask" in m["ref"] or "Charg" in m["ref"] or "Recover" in m["ref"]], frnd.randint(1, 4))
+        for m in refs: t += ([f"{{ {w['R']['unique']} }}"] if adv else []) + [fill(m["text"], adv)]
+    if odd(0.12): t += ([f"{{ {w['pre']} \"이름\" }}"] if adv else []) + [f["unknown"].format(r="(10-15)" if adv else "")]
+    return f"flask-{lang}-{i}", "\n".join(t + ["--------", f["hint"]] + (["--------", w["cor"]] if frnd.random() < 0.1 else []))
+
+
+def flasks():
+    n = 0
+    for lang in ("ko", "en"):
+        for slot, options in TABLE["options"].items():
+            pre, suf = ([o for o in options if o["gen"] == g] for g in ("prefix", "suffix"))
+            combos = [[a] for a in options] + [[a, b] for a in pre for b in suf] + [[]] * 8
+            for c in combos * 2: yield flask(lang, slot, n := n + 1, c)
+        for u in [x for x in data[lang]["items"] if x["ns"] == "U" and any(b["ref"] == x["base"] and b["cat"] in ("Flask", "Charm") for b in data[lang]["items"])]:
+            cat = next(b for b in data[lang]["items"] if b["ref"] == u["base"])
+            slot = "charm" if cat["cat"] == "Charm" else "lifeFlask" if u["base"].endswith("Life Flask") else "manaFlask"
+            for _ in range(4): yield flask(lang, slot, n := n + 1, [], unique=u)
+
+
 fixtures = root / "Tests/PriceCoreTests/Fixtures"
 fixed = [(p.stem, p.read_text(encoding="utf-8")) for p in sorted(fixtures.glob("*.txt"))]
 made_items = [made(lang, i) for lang in ("ko", "en") for i in range(500)]
-priced = fixed + [m for m in made_items if rnd.random() < 0.12]
+made_flasks = list(flasks())
+priced = fixed + [m for m in made_items if rnd.random() < 0.12] + made_flasks[::40]
+# 칸을 고르는 순서대로 기억한 뒤 모든 플라스크·호신부와 견준다. 장비 묶음을 바꿔 가며 여러 번
+worn = []
+for lang in ("ko", "en"):
+    for clean in (True, False):
+        for k in range(6):
+            o = lambda slot: [frnd.choice([x for x in TABLE["options"][slot] if x["gen"] == g]) for g in ("prefix", "suffix")]
+            worn.append([dict(slot=frnd.choice([None, *(["charm1", "charm2", "charm3"] if s == "charm" else [])]), text=flask(lang, s, 0, o(s), clean=clean)[1]) for s in ("lifeFlask", "manaFlask", "charm", "charm", "charm", "charm")])
+fx = dict(fixed)
+worn.append([dict(slot=s, text=fx[n]) for s, n in [(None, "ko_life_flask_magic"), (None, "ko_mana_flask_normal"), ("charm1", "ko_charm_unique"), ("charm2", "en_charm_normal"), (None, "ko_charm_new_base"), (None, "ko_charm_unique")]])
+worn.append([dict(slot=None, text=fx["ko_mana_flask_normal"])])
+worn.append([])
 limiter = []
 t = 1_000_000.0
 rules = ["5:10:60,15:60:300,30:300:1800,600:21600:3600", "12:4:60,16:12:60,50:300:300", "2:10:60,15:60:300"]
@@ -158,7 +239,8 @@ for _ in range(3000):
 money = [[d, e] for d in (0.0009, 0.00473, 0.0095, 0.0125, 0.02, 0.05, 0.0625, 0.999, 1, 1.05, 1.25, 1.35, 2.25, 2.45, 9.95, 10.5, 11.5, 250) for e in (0, 100, 150, 264)]
 money += [[rnd.uniform(0, 3), rnd.choice([100, 264.0, 258.3])] for _ in range(2000)]
 json.dump(dict(
-    items=[dict(id=a, text=b) for a, b in fixed + list(stress()) + made_items],
+    items=[dict(id=a, text=b) for a, b in fixed + list(stress()) + made_items + made_flasks],
+    worn=worn,
     gear=[dict(slot=s, text=x) for s, x in [(None, dict(fixed)["ko_magic_boots"]), ("weapon", dict(fixed)["ko_rare_crossbow"]), ("weapon2", dict(fixed)["en_crossbow_simple"]), (None, dict(fixed)["en_ring_implicit_advanced"])]
           + [(None, b) for a, b in made_items if a.endswith(tuple("13579")) and a.startswith("made-ko-4")]],
     priced=[a for a, _ in priced],
@@ -166,4 +248,4 @@ json.dump(dict(
     limiter=limiter, money=money,
     pool={f"{cls}|{band}": [listing(i, cls, band) for i in range(100)] for cls in ("armour.boots", "weapon.crossbow", "accessory.ring") for band in range(5)},
 ), out.open("w", encoding="utf-8"), ensure_ascii=False)
-print("items", len(fixed), "+", len(made_items), "priced", len(priced))
+print("items", len(fixed), "+", len(made_items), "+ 플라스크·호신부", len(made_flasks), "priced", len(priced))

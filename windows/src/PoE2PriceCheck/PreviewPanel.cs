@@ -34,8 +34,9 @@ internal sealed class PreviewPanel
     public void Loading(string name, Native.POINT at) => Show(Ui.Stack(2, Ui.Label(name, 13), Ui.Label("시세 조회 중…", 12, Ui.Sub)), at, null);
 
     /// <summary>둘째 줄부터는 도움말이라 작게</summary>
-    public void Message(string text, double seconds, Native.POINT? at = null) =>
-        Show(Ui.Stack(2, text.Split('\n').Select((line, i) => i == 0 ? Ui.Label(line, 13) : Ui.Label(line, 12, Ui.Sub))), at, seconds);
+    /// <param name="flask">거래소가 모르는 새 호신부(정화의 호신부 등)도 내 것과 다른 점은 보인다</param>
+    public void Message(string text, double seconds, Native.POINT? at = null, FlaskResult? flask = null) =>
+        Show(Ui.Stack(2, [.. text.Split('\n').Select((line, i) => i == 0 ? Ui.Label(line, 13) : Ui.Label(line, 12, Ui.Sub)), .. FlaskLines(flask)]), at, seconds);
 
     /// <summary>시세가 뜨고 닫히는 것과 관계없이 seconds 동안 보이는 안내. Esc 로 닫는다. 혼자 남았을 때는 누르면 닫힌다</summary>
     public void Notice(string text, double seconds = 8)
@@ -46,15 +47,15 @@ internal sealed class PreviewPanel
     }
 
     /// <summary>거래소 한도 때문에 기다려야 함: 남은 초를 줄여 보인다. 내 장비 비교는 로컬이라 같이 보인다.</summary>
-    public void Waiting(DateTime until, GearResult? gear, double seconds, Native.POINT? at = null)
+    public void Waiting(DateTime until, GearResult? gear, FlaskResult? flask, double seconds, Native.POINT? at = null)
     {
         var head = Ui.Label(WaitText(until), 14, Ui.Orange, bold: true);
         Show(Ui.Stack(2, [head, Ui.Label("요청 한도를 넘지 않게 기다리는 중", 12, Ui.Sub),
-                          Ui.Label("화폐·고유템과 최근에 본 템(캐시)은 지금도 보여요", 11, Ui.Faint), .. GearLines(gear)]), at, seconds);
+                          Ui.Label("화폐·고유템과 최근에 본 템(캐시)은 지금도 보여요", 11, Ui.Faint), .. GearLines(gear), .. FlaskLines(flask)]), at, seconds);
         _countdown = (until, head);
     }
 
-    /// <summary>고르기(무기 1번·2번 칸): 버튼을 누르면 그 동작을 한다</summary>
+    /// <summary>고르기(무기 1번·2번, 호신부 1~3 칸): 버튼을 누르면 그 동작을 한다</summary>
     public void Choice(string title, string note, IEnumerable<(string Label, Action Run)> options, double seconds, Native.POINT? at = null) =>
         Show(Ui.Stack(3, Ui.Label(title, 13), Ui.Label(note, 12, Ui.Sub),
                       Ui.Row(8, options.Select(o => Ui.Button(o.Label, o.Run))), Ui.Label("Esc 또는 마우스를 멀리 = 기억 안 함", 11, Ui.Faint)), at, seconds);
@@ -75,7 +76,7 @@ internal sealed class PreviewPanel
             // 판매가 추천. "확인 필요"면 싸게 내놓지 않게 숨김(상세에서 참고용)
             q.PreviewSale is { } s ? Ui.Label($"판매: 빨리 {q.Format(s.Quick)} · 적정 {q.Format(s.Fair)}", 13, bold: true) : null,
             Ui.FairLine(q) is { } fair ? Ui.Label(fair, 12, ready ? Ui.Main : Ui.Sub, bold: ready) : null,
-            .. GearLines(q.Gear),
+            .. GearLines(q.Gear), .. FlaskLines(q.Flask),
             q.Note is { } note ? Ui.Label(note, 11, Ui.Faint) : null,
             Ui.Label("클릭 = 상세보기", 11, Ui.Faint),
         ]);
@@ -90,6 +91,10 @@ internal sealed class PreviewPanel
 
     private static IEnumerable<UIElement> GearLines(GearResult? gear) =>
         (gear?.All ?? []).Where(g => g.Line.Length > 0).Select(g => Ui.Label(g.Line, 12, Ui.GearColor(g.Verdict), bold: g.Verdict != null));
+
+    /// <summary>플라스크·호신부: 내 것과 다른 점. 낫다·별로를 정하지 않으므로 초록·빨강을 쓰지 않는다. 다 보려면 상세보기</summary>
+    private static IEnumerable<UIElement> FlaskLines(FlaskResult? flask) =>
+        (flask?.Lines ?? []).Select((line, i) => Ui.Short(line, 2, 12, flask!.Missing ? Ui.Sub : Ui.Main, bold: i == 0 && !flask.Missing));
 
     internal static string WaitText(DateTime until)
     {
@@ -172,6 +177,8 @@ internal sealed class PreviewPanel
         {
             _notice.Child = notice;
             Gap();
+            // 떠 있는 창이 커지면 화면 밖으로 나갈 수 있다. 크기를 먼저 맞추고 자리를 다시 잡는다
+            if (IsVisible) { UpdateLayout(); Place(); }
         }
         private void Gap() => _notice.Margin = new(0, _body.Child != null && _notice.Child != null ? 8 : 0, 0, 0);
 

@@ -9,7 +9,7 @@
 | 맥에서 윈도우용 빌드 | 된다(`EnableWindowsTargeting`) | 맥에서 윈도우용을 만드는 공식 방법을 찾지 못했다(2026-12 확인). 윈도우 SDK 가 따로 있어야 한다 |
 | 계산부 시험 | 맥에서 `dotnet test` 가 그대로 돈다 | 계산부는 그대로지만 파일 잠금(flock)·malloc·URLSession 부분을 윈도우용으로 고쳐야 한다 |
 | 화면·트레이·단축키 | WPF 와 윈도우 API 를 바로 쓴다 | Swift 에 딸려 오는 윈도우 화면 도구가 없어 Win32 를 손으로 엮어야 한다 |
-| 대가 | 계산부를 다시 썼다 → 맥 결과와 13,747건을 맞대 확인(`tests/parity/RESULT.md`) | — |
+| 대가 | 계산부를 다시 썼다 → 맥 결과와 37,814건을 맞대 확인(`tests/parity/RESULT.md`) | — |
 
 .NET 10 은 지금의 장기 지원판(LTS, 2028-11 까지)이다.
 
@@ -57,7 +57,7 @@ dotnet run --project windows/src/PriceCli -- <템 텍스트 파일> [리그] [--
 | `src/PriceCore/` | 계산부(맥 앱 `Sources/PriceCore` 를 옮김). 화면과 무관 |
 | `src/PoE2PriceCheck/` | 트레이 앱(WPF). 복사 키 `CopyKeys.cs`, 클립보드 `ClipboardKeeper.cs`, 업데이트 `Updater.cs` |
 | `src/PriceCli/` | 명령줄 도구. 적정가 실시간 검증(`--fair … --eval N --save`) |
-| `tests/PriceCore.Tests/` | 맥 시험 77건을 옮긴 것 + 새로 생긴 조각 |
+| `tests/PriceCore.Tests/` | 맥 시험 100건을 옮긴 것 + 새로 생긴 조각. 맥의 화면 시험 2건(글이 잘리는지)은 AppSmoke 에 있다 |
 | `tests/parity/` | Swift·C# 결과 비교 |
 | `tests/AppSmoke/` | 창·클립보드·단축키·암호화를 윈도우 API 로 확인하는 프로그램. `Regression.cs` 는 검증에서 나온 문제의 재현. 배포물에는 없다 |
 | `tests/update/` | 설치·업데이트·제거 시험 |

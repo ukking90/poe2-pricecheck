@@ -11,8 +11,8 @@ final class PreviewController {
         case result(ParsedItem, PriceQuote)
         case message(String)
         /// 거래소 한도 때문에 기다려야 함: 남은 초를 1초마다 줄여 보인다. 내 장비 비교는 로컬이라 같이 보인다.
-        case waiting(until: Date, gear: GearResult?)
-        /// 고르기(무기 1번·2번 칸): 버튼을 누르면 그 동작을 한다
+        case waiting(until: Date, gear: GearResult?, flask: FlaskResult?)
+        /// 고르기(무기 1번·2번, 호신부 1~3 칸): 버튼을 누르면 그 동작을 한다
         case choice(title: String, note: String?, options: [(label: String, run: () -> Void)])
     }
 
@@ -46,7 +46,7 @@ final class PreviewController {
         installMonitors()
         tick?.invalidate()
         tick = nil
-        if case .waiting(let until, _) = state { startCountdown(until) }
+        if case .waiting(let until, _, _) = state { startCountdown(until) }
 
         hideWork?.cancel()
         if let autoHide {
@@ -134,7 +134,7 @@ final class PreviewController {
         }) { monitors.append(m) }
     }
 
-    private func makeContent(_ state: State) -> NSView {
+    func makeContent(_ state: State) -> NSView {
         let bg = PreviewContentView()
         bg.onPress = { [weak self] in (self?.panel as? ClickPanel)?.onClick?() }
         choiceButtons = []
@@ -173,9 +173,9 @@ final class PreviewController {
             // 줄마다 한 칸(라벨은 한 줄짜리): 둘째 줄부터는 도움말이라 작게
             for (i, line) in msg.components(separatedBy: "\n").enumerated() {
                 texts.addArrangedSubview(i == 0 ? label(line, size: 12, weight: .medium)
-                                                : label(line, size: 11, color: .secondaryLabelColor))
+                                                : wrapped(line, size: 11, width: 416, color: .secondaryLabelColor))
             }
-        case .waiting(let until, let gear):
+        case .waiting(let until, let gear, let flask):
             let head = label(Self.waitText(until), size: 13, weight: .bold, color: .systemOrange)
             head.font = .monospacedDigitSystemFont(ofSize: 13, weight: .bold)
             countdownField = head
@@ -187,11 +187,12 @@ final class PreviewController {
                 texts.addArrangedSubview(label(g.line, size: 12, weight: g.verdict == nil ? .regular : .semibold,
                                                color: Self.gearColor(g.verdict)))
             }
+            addFlask(flask, to: texts)
         case .choice(let title, let note, let options):
             // 버튼마다 손쉬운 사용 누르기도 되게 배경은 누르기 요소에서 뺀다
             bg.pressable = false
             texts.addArrangedSubview(label(title, size: 12, weight: .medium))
-            if let note { texts.addArrangedSubview(label(note, size: 11, color: .secondaryLabelColor)) }
+            if let note { texts.addArrangedSubview(wrapped(note, size: 11, color: .secondaryLabelColor)) }
             let buttons = NSStackView()
             buttons.orientation = .horizontal
             buttons.spacing = 8
@@ -230,6 +231,7 @@ final class PreviewController {
                 texts.addArrangedSubview(label(g.line, size: 12, weight: g.verdict == nil ? .regular : .semibold,
                                                color: Self.gearColor(g.verdict)))
             }
+            addFlask(q.flask, to: texts)
             if let note = q.note { texts.addArrangedSubview(label(note, size: 10, color: .tertiaryLabelColor)) }
             texts.addArrangedSubview(label("클릭 = 상세보기", size: 10, color: .tertiaryLabelColor))
         }
@@ -253,6 +255,26 @@ final class PreviewController {
         l.lineBreakMode = .byTruncatingTail
         l.maximumNumberOfLines = 1
         return l
+    }
+
+    /// 폭을 넘으면 둘째 줄로 넘기는 글(플라스크·호신부의 옵션 차이가 잘리지 않게). 두 줄도 넘으면 끝에 "…"
+    /// width: 판정 배지 옆이면 350, 배지가 없는 알림이면 패널 폭(440)에서 여백을 뺀 값
+    private func wrapped(_ s: String, size: CGFloat, width: CGFloat = 350, weight: NSFont.Weight = .regular, color: NSColor = .labelColor) -> NSTextField {
+        let l = label(s, size: size, weight: weight, color: color)
+        l.lineBreakMode = .byWordWrapping
+        l.maximumNumberOfLines = 2
+        l.cell?.truncatesLastVisibleLine = true
+        l.preferredMaxLayoutWidth = width
+        return l
+    }
+
+    /// 플라스크·호신부: 내 것과 다른 점. 낫다·별로를 정하지 않으므로 초록·빨강을 쓰지 않는다
+    private func addFlask(_ f: FlaskResult?, to texts: NSStackView) {
+        guard let f else { return }
+        for (i, line) in f.lines.enumerated() {
+            texts.addArrangedSubview(wrapped(line, size: 12, weight: i == 0 && !f.missing ? .semibold : .regular,
+                                             color: f.missing ? .secondaryLabelColor : .labelColor))
+        }
     }
 
     private func badge(_ v: Verdict) -> NSView {

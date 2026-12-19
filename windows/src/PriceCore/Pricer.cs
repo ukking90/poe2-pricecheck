@@ -30,11 +30,14 @@ public sealed class Pricer
     public MyGear MyGear { get; }
     /// <summary>빌드 우선순위(Maxroll 기준, 처음 쓸 때 한 번 읽음). 못 읽으면 null</summary>
     public BuildProfile? Profile => _profile.Value;
+    /// <summary>플라스크·호신부 옵션 표와 많이 쓴 종류(처음 쓸 때 한 번 읽음)</summary>
+    public FlaskGuide FlaskGuide => _flaskGuide.Value;
 
     internal TtlCache<string, PriceQuote> PreviewCache { get; } = new(300, 64);
     private readonly Http _http;
     private readonly Func<string?> _cookie;
     private readonly Lazy<BuildProfile?> _profile;
+    private readonly Lazy<FlaskGuide> _flaskGuide;
     private volatile PricerConfig _config;
 
     /// <param name="limitFile">거래소 차단이 풀리는 때를 적어 두는 파일(앱을 다시 켜도 지키게)</param>
@@ -50,6 +53,7 @@ public sealed class Pricer
         Fair = new FairLearner(fairFile);
         Fair.Attach(this);
         MyGear = new MyGear(gearFile);
+        _flaskGuide = new(() => new FlaskGuide(dataDirectory));
         _profile = new(() =>
         {
             try { return BuildProfile.Load(Path.Combine(dataDirectory, "build-crossbow-tactician.json")); }
@@ -66,7 +70,7 @@ public sealed class Pricer
 
     // 내 장비
 
-    /// <summary>장착한 템 텍스트를 내 장비로 기억한다. 장비가 아니면 null. slot: 사용자가 고른 무기 칸(1번·2번).</summary>
+    /// <summary>장착한 템 텍스트를 내 장비로 기억한다. 장비가 아니면 null. slot: 사용자가 고른 칸(무기 1번·2번, 호신부 1~3).</summary>
     public (GearSlot Slot, ParsedItem Item)? RememberGear(string text, GearSlot? slot = null)
     {
         var item = Parse(text);
@@ -78,6 +82,13 @@ public sealed class Pricer
     {
         var item = Parse(text);
         return MyGear.NeedsWeaponChoice(text, item) ? item : null;
+    }
+
+    /// <summary>기억하기 전에 어느 칸인지 물어야 하면 그 템과 고를 칸들(무기 1번·2번, 호신부 1~3). 아니면 null</summary>
+    public (ParsedItem Item, IReadOnlyList<GearSlot> Slots)? GearSlotChoices(string text)
+    {
+        var item = Parse(text);
+        return MyGear.SlotChoices(text, item) is { Count: > 0 } slots ? (item, slots) : null;
     }
 
     /// <summary>기억한 내 장비의 원소 저항 합계(불/냉/번). 설정에서 장비 밖 저항을 구할 때 쓴다.</summary>
@@ -94,6 +105,13 @@ public sealed class Pricer
     public GearResult? GearResultFor(ParsedItem item) =>
         GearSlots.Of(item) == null || MyGear.Entries.Count == 0 || Profile is not { } profile ? null
             : GearCompare.Compare(item, MyGear.Parsed(Parse), profile, Config.ResistOffset);
+
+    /// <summary>플라스크·호신부를 내 것과 비교(로컬, 거래소 호출 없음). 플라스크·호신부가 아니면 null.</summary>
+    public FlaskResult? FlaskResultFor(ParsedItem item) =>
+        GearSlots.Of(item)?.IsFlaskOrCharm() == true ? FlaskCompare.Compare(item, MyGear.Parsed(Parse), FlaskGuide) : null;
+
+    /// <summary>내 장비 화면에 보일 내용</summary>
+    public GearSheet GearSheet() => PriceCore.GearSheet.Make(MyGear.Parsed(Parse), FlaskGuide, MyGear.Problem);
 
     // 공통
 
@@ -113,7 +131,7 @@ public sealed class Pricer
     private async Task<PriceQuote> AsUser(ParsedItem item, Func<Task<PriceQuote>> body)
     {
         Fair.UserBegan();
-        try { return await body() with { Gear = GearResultFor(item) }; }
+        try { return await body() with { Gear = GearResultFor(item), Flask = FlaskResultFor(item) }; }
         finally { Fair.UserEnded(); }
     }
 
@@ -274,9 +292,9 @@ public sealed class Pricer
     }
 
     /// <summary>거래소 대기 오류면 (끝나는 시각, 내 장비 비교). 장비 비교는 로컬 계산이라 차단 중에도 보인다.</summary>
-    public (DateTime Until, GearResult? Gear)? Waiting(Exception error, ParsedItem? item, DateTime? now = null) =>
+    public (DateTime Until, GearResult? Gear, FlaskResult? Flask)? Waiting(Exception error, ParsedItem? item, DateTime? now = null) =>
         error is PriceError { Kind: PriceError.Kinds.RateLimited } e
-            ? ((now ?? DateTime.UtcNow).AddSeconds(e.Seconds), item == null ? null : GearResultFor(item)) : null;
+            ? ((now ?? DateTime.UtcNow).AddSeconds(e.Seconds), item == null ? null : GearResultFor(item), item == null ? null : FlaskResultFor(item)) : null;
 
     private static bool IsNinjaPriced(ParsedItem item) => item.Rarity switch
     {

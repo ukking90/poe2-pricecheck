@@ -114,7 +114,8 @@ public struct ItemParser {
         for section in sections {
             let small = parseSmallSection(section, s, &item)
             let props = parseProperties(section, s, &item)
-            if small || props { continue }
+            let flask = parseFlask(section, s, &item)
+            if small || props || flask { continue }
             if hasMods { parseMods(section, s, matcher, &item) }
         }
         return item
@@ -197,6 +198,34 @@ public struct ItemParser {
         return used
     }
 
+    // MARK: - 플라스크·호신부 속성
+
+    /// 회복·지속·충전 줄이 있는 구역. 같은 구역의 모르는 줄은 호신부가 하는 일이다:
+    /// "+25% to Cold Resistance" 같은 줄을 옵션으로 읽으면 늘 받는 저항처럼 세므로 따로 둔다.
+    private func parseFlask(_ section: [String], _ s: ClientStrings, _ item: inout ParsedItem) -> Bool {
+        guard GearSlot.of(item)?.isFlaskOrCharm == true else { return false }
+        var f = FlaskProps()
+        var found = false
+        for raw in section {
+            let line = raw.replacingOccurrences(of: " (augmented)", with: "")
+            if let g = Self.groups(s.flaskRecovery, line) {
+                if ["생명력", "Life"].contains(g["kind"]) { f.life = Self.decimal(g["n"]) } else { f.mana = Self.decimal(g["n"]) }
+                f.seconds = Self.decimal(g["s"])
+                f.repeats = ["마다", "every"].contains(g["every"])
+                found = true
+            } else if let g = Self.groups(s.flaskDuration, line) {
+                f.seconds = Self.decimal(g["s"]); found = true
+            } else if let g = Self.groups(s.flaskCharges, line) {
+                f.chargesUsed = Self.decimal(g["u"]); f.chargesMax = Self.decimal(g["m"]); found = true
+            } else if !line.hasPrefix(s.flaskCurrent), !line.hasPrefix(s.quality) {
+                f.effects.append(line)
+            }
+        }
+        guard found else { return false }
+        item.flask = f
+        return true
+    }
+
     // MARK: - 옵션
 
     private func parseMods(_ section: [String], _ s: ClientStrings, _ matcher: StatMatcher, _ item: inout ParsedItem) {
@@ -204,9 +233,13 @@ public struct ItemParser {
         var groupType: ModType = .explicit
         var groupTier: Int?
         var lines: [(String, ModType, Int?)] = []
+        var hasHeader = false
+        let modsBefore = item.mods.count
+        var missed: [String] = []
         for raw in section {
             if raw.hasPrefix("{"), raw.hasSuffix("}") {
                 item.isAdvancedCopy = true
+                hasHeader = true
                 (groupType, groupTier) = Self.modHeader(raw, s)
                 continue
             }
@@ -236,15 +269,24 @@ public struct ItemParser {
                 continue
             }
             item.unknownLines.append(line)
+            if type != .implicit { missed.append(line) }
             i += 1
         }
+        // 머리줄({ 접두어 … })이 있거나 다른 줄이 옵션으로 읽힌 구역이면 못 읽은 줄도 옵션이다(설명·맛 글귀 구역과 가름)
+        if item.flask != nil, hasHeader || item.mods.count > modsBefore {
+            item.flask?.unreadOptions += missed.map(Self.withoutRolls)
+        }
+    }
+
+    /// 고급 복사의 굴림 범위를 뗀다: "37(31-38)% 증가" → "37% 증가"
+    static func withoutRolls(_ text: String) -> String {
+        text.replacingOccurrences(of: #"\([+-]?[\d.]+(-[+-]?[\d.]+)?\)"#, with: "", options: .regularExpression)
     }
 
     private func makeMod(_ text: String, _ type: ModType, _ tier: Int?, _ m: StatMatcher.Match) -> ParsedMod {
         let stat = data.stats[m.statIndex]
         let id = stat.tradeId(type.rawValue) ?? stat.tradeId(ModType.explicit.rawValue)
-        let clean = text.replacingOccurrences(of: #"\([+-]?[\d.]+(-[+-]?[\d.]+)?\)"#, with: "", options: .regularExpression)
-        return ParsedMod(text: clean, type: type, statRef: stat.ref, tradeId: id, value: m.value,
+        return ParsedMod(text: Self.withoutRolls(text), type: type, statRef: stat.ref, tradeId: id, value: m.value,
                          rollMin: m.rollMin, rollMax: m.rollMax, tier: tier, better: stat.better, isOption: stat.isOption)
     }
 
@@ -265,6 +307,24 @@ public struct ItemParser {
     }
 
     // MARK: - 숫자 도우미
+
+    /// 정규식의 이름 붙은 칸들. 안 맞으면 nil
+    static func groups(_ pattern: String, _ line: String) -> [String: String]? {
+        guard let re = try? NSRegularExpression(pattern: pattern),
+              let m = re.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) else { return nil }
+        var out: [String: String] = [:]
+        for name in ["n", "s", "u", "m", "kind", "every"] where pattern.contains("(?<\(name)>") {
+            if let r = Range(m.range(withName: name), in: line) { out[name] = String(line[r]) }
+        }
+        return out
+    }
+
+    /// "1,104" → 1104, "3.60" → 3.6, "3,30"(쉼표를 소수점으로 쓰는 지역 설정) → 3.3
+    static func decimal(_ s: String?) -> Double? {
+        guard let s else { return nil }
+        let thousands = s.range(of: #"^\d{1,3}(,\d{3})+(\.\d+)?$"#, options: .regularExpression) != nil
+        return Double(s.replacingOccurrences(of: ",", with: thousands ? "" : "."))
+    }
 
     static func digitsOnly<S: StringProtocol>(_ s: S) -> String {
         String(s.prefix { $0 != "(" }.filter { $0.isNumber || $0 == "." })

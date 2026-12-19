@@ -18,6 +18,7 @@ internal sealed class TrayApp : IDisposable
     private readonly Updater _updater;
     private DetailWindow? _detail;
     private SettingsWindow? _settingsWindow;
+    private GearWindow? _gearWindow;
     private bool _busy, _forget;
 
     /// <param name="http">시험용: 저장해 둔 응답을 주는 통신</param>
@@ -103,6 +104,19 @@ internal sealed class TrayApp : IDisposable
         _settingsWindow.Activate();
     }
 
+    private void OpenGear()
+    {
+        if (_gearWindow == null)
+        {
+            _gearWindow = new GearWindow(_pricer, _settings);
+            _gearWindow.Closed += (_, _) => _gearWindow = null;
+            _gearWindow.Show();
+        }
+        else _gearWindow.Refresh();
+        if (_gearWindow.WindowState == WindowState.Minimized) _gearWindow.WindowState = WindowState.Normal;
+        _gearWindow.Activate();
+    }
+
     /// <summary>설정·내 장비·로그인 값을 모두 지우고 끈다(앱을 제거하기 전에)</summary>
     private void Forget()
     {
@@ -163,11 +177,13 @@ internal sealed class TrayApp : IDisposable
         Line();
         Info(gear.Count == 0 ? $"내 장비: 아직 없음 — 장착한 템 위에서 {_settings.RememberHotKey}"
             : $"내 장비: {gear.Count}부위 기억됨 ({string.Join("·", Enum.GetValues<GearSlot>().Where(gear.ContainsKey).Select(s => s.Label()))})");
+        foreach (var line in _pricer.MyGear.Problem?.Split('\n') ?? []) Item($"⚠ {line}", () => Reveal([.. _pricer.MyGear.ProblemFiles, .. GearFiles]));
+        Item("내 장비 보기…", OpenGear);
         Item("클립보드의 템을 내 장비로 기억", () => WithClipboard((text, mouse) => { Remember(text, mouse); return Task.CompletedTask; }));
         if (gear.Count > 0)
         {
-            Item("내 장비 파일 위치 열기", () => Process.Start("explorer.exe", $"/select,\"{_pricer.MyGear.FilePath}\"")?.Dispose());
-            Item("내 장비 기억 지우기", _pricer.MyGear.Clear);
+            Item("내 장비 파일 위치 열기", () => Reveal(GearFiles));
+            Item("내 장비 기억 지우기", () => { _pricer.MyGear.Clear(); _gearWindow?.Refresh(); });
         }
         Line();
         Item("설정…", OpenSettings);
@@ -179,6 +195,14 @@ internal sealed class TrayApp : IDisposable
         if (!Environment.IsPrivilegedProcess) Item("관리자 권한으로 다시 시작(게임이 관리자 권한일 때)", RestartElevated);
         Line();
         Item("종료", Application.Current.Shutdown);
+    }
+
+    private IEnumerable<string> GearFiles => new[] { _pricer.MyGear.FilePath, _pricer.MyGear.FlaskFilePath }.OfType<string>();
+
+    /// <summary>탐색기에서 폴더를 열고, 있는 것 가운데 첫 파일을 고른 채로 보인다(탐색기는 하나만 고를 수 있다. 장비 파일은 모두 같은 폴더에 있다)</summary>
+    private static void Reveal(IEnumerable<string> files)
+    {
+        if (files.FirstOrDefault(File.Exists) is { } f) Process.Start("explorer.exe", $"/select,\"{f}\"")?.Dispose();
     }
 
     /// <summary>앱이 받은 거래소 한도 상태로 남은 조회 여유. 종류마다 가장 빠듯한 창.</summary>
@@ -277,7 +301,8 @@ internal sealed class TrayApp : IDisposable
     /// <summary>오류 표시. 거래소 한도 대기면 남은 초를 줄여 보이고, 템을 알면 내 장비 비교(로컬)도 함께 보인다.</summary>
     private void ShowError(Exception e, Native.POINT mouse, ParsedItem? item = null)
     {
-        if (_pricer.Waiting(e, item) is { } w) _preview.Waiting(w.Until, w.Gear, Math.Max(_settings.PreviewSeconds, 4), mouse);
+        if (_pricer.Waiting(e, item) is { } w) _preview.Waiting(w.Until, w.Gear, w.Flask, Math.Max(_settings.PreviewSeconds, 4), mouse);
+        else if (item != null && _pricer.FlaskResultFor(item) is { Lines.Count: > 0 } f) _preview.Message(e.Message, _settings.PreviewSeconds, mouse, f);
         else _preview.Message(e.Message, 3, mouse);
     }
 
@@ -294,24 +319,29 @@ internal sealed class TrayApp : IDisposable
     // 내 장비
 
     /// <summary>내 장비로 기억(텍스트만 로컬 파일에). 거래소 호출 없음.
-    /// 무기는 같은 템이 이미 한 칸에 있으면 그 칸, 아니면 1번·2번 무기 중 어디에 둘지 묻는다(slot: 고른 칸).</summary>
+    /// 무기·호신부는 같은 템이 이미 한 칸에 있으면 그 칸, 아니면 어느 칸에 둘지 묻는다(slot: 고른 칸).</summary>
     private void Remember(string text, Native.POINT mouse, GearSlot? slot = null)
     {
         try
         {
-            if (slot == null && _pricer.GearNeedsWeaponChoice(text) is { } weapon) { AskWeaponSlot(text, weapon, mouse); return; }
-            _preview.Message(_pricer.RememberGear(text, slot) is { } r ? $"내 장비로 기억: {r.Slot.Label()} — {r.Item.DisplayName}" : "장비가 아니라 기억하지 않았어요", 2.5, mouse);
+            if (slot == null && _pricer.GearSlotChoices(text) is { } ask) { AskSlot(text, ask.Item, ask.Slots, mouse); return; }
+            var before = _pricer.MyGear.Problem;
+            var kept = _pricer.RememberGear(text, slot);
+            _preview.Message(kept is { } r ? $"내 장비로 기억: {r.Slot.Label()} — {r.Item.DisplayName}" : "장비가 아니라 기억하지 않았어요", 2.5, mouse);
+            _gearWindow?.Refresh();
+            // 읽지 못한 파일을 이번에 남겼거나 쓰지 못했으면 바로 알린다(남겼다는 말은 한 번만). 다음 장비로 마우스를 옮겨도 남게 안내로
+            if (kept != null && _pricer.MyGear.Problem is { } problem && (problem != before || _pricer.MyGear.HasUnsaved)) _preview.Notice(problem);
         }
         catch (PriceError e) { ShowError(e, mouse); }
     }
 
-    /// <summary>무기 칸 고르기(클릭). Esc·마우스를 멀리·시간이 지나면 기억하지 않는다.</summary>
-    private void AskWeaponSlot(string text, ParsedItem item, Native.POINT mouse)
+    /// <summary>무기·호신부 칸 고르기(클릭). Esc·마우스를 멀리·시간이 지나면 기억하지 않는다.</summary>
+    private void AskSlot(string text, ParsedItem item, IReadOnlyList<GearSlot> slots, Native.POINT mouse)
     {
-        GearSlot[] slots = [GearSlot.Weapon, GearSlot.Weapon2];
-        var held = _pricer.MyGear.Parsed(_pricer.Parse);
-        _preview.Choice($"어느 무기 칸에 기억할까요? — {item.DisplayName}",
-                        "지금: " + string.Join(" · ", slots.Select(s => $"{s.Label()} {(held.TryGetValue(s, out var h) ? h.Name : "비어 있음")}")),
+        var gear = _pricer.MyGear.Parsed(_pricer.Parse);
+        string Held(GearSlot s) => !gear.TryGetValue(s, out var h) ? "비어 있음" : s.IsCharm() ? _pricer.FlaskGuide.KindName(h) : h.Name;
+        _preview.Choice($"어느 {(slots[0].IsCharm() ? "호신부" : "무기")} 칸에 기억할까요? — {item.DisplayName}",
+                        "지금: " + string.Join(" · ", slots.Select(s => $"{s.Label()} {Held(s)}")),
                         slots.Select(s => (s.Label(), (Action)(() => Remember(text, mouse, s)))), 10, mouse);
     }
 }

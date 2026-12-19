@@ -7,6 +7,9 @@ NOTICE — 제3자 출처
 - Resources/data/{ko,en}.tsv: EE2 renderer/public/data/{ko,en}/{items,stats}.ndjson 을
   tools/build_data.py 로 줄인 것
 - 템 텍스트 고정 문구(Sources/PriceCore/ClientStrings.swift): EE2 client_strings.js
+- Resources/data/flask-charm-options.json: poe2db.tw 의 플라스크·호신부 옵션 표를
+  tools/build_flask_data.py 로 줄인 것
+- Resources/data/flask-charm-usage.json: poe.ninja 빌드 통계에서 센 개수
 - 파서 구조, 스탯 매칭 방식, 거래소 요청 형식, 레이트리밋 헤더 처리 방식
 - 테스트용 영어 템 텍스트: EE2 renderer/specs/Parser/items.ts
 

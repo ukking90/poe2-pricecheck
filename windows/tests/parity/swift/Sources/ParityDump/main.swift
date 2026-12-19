@@ -61,7 +61,9 @@ func dump(_ i: ParsedItem) -> Dict {
            "tier": i.waystoneTier, "corrupted": i.isCorrupted, "unid": i.isUnidentified, "mirrored": i.isMirrored, "pdps": i.weapon.pdps,
            "edps": i.weapon.edps, "dps": i.weapon.dps, "crit": i.weapon.critChance, "ar": i.armour.armour, "ev": i.armour.evasion,
            "es": i.armour.energyShield, "spirit": i.armour.spirit, "advanced": i.isAdvancedCopy, "display": i.displayName, "unknown": i.unknownLines,
-           "candidates": i.uniqueCandidates.map(\.ref),
+           "candidates": i.uniqueCandidates.map(\.ref), "gearSlot": GearSlot.of(i)?.rawValue,
+           "flask": i.flask.map { f in clean(["life": f.life, "mana": f.mana, "s": f.seconds, "every": f.repeats, "used": f.chargesUsed, "max": f.chargesMax,
+                                              "effects": f.effects, "unread": f.unreadOptions, "missing": f.missingLines(i)]) },
            "mods": i.mods.map { m in clean(["text": m.text, "type": m.type.rawValue, "ref": m.statRef, "id": m.tradeId, "v": m.value, "lo": m.rollMin,
                                             "hi": m.rollMax, "tier": m.tier, "better": m.better, "option": m.isOption]) }])
 }
@@ -75,6 +77,15 @@ func dump(_ g: GearResult) -> Dict {
     clean(["verdict": g.verdict?.rawValue, "slot": g.slot.rawValue, "score": g.score, "missing": g.missing, "line": g.line, "cap": g.cap,
            "rows": g.rows.map { ["key": $0.key, "label": $0.label, "a": $0.current, "b": $0.candidate, "p": $0.points] as Dict },
            "resists": g.resists.map { ["label": $0.label, "before": $0.before, "after": $0.after] as Dict }, "also": g.also.map(dump)])
+}
+
+func dump(_ p: FlaskPopular) -> Dict { ["title": p.title, "kinds": p.kinds, "missing": p.missing, "source": p.source] }
+func dump(_ f: FlaskResult) -> Dict {
+    clean(["slot": f.slot.rawValue, "lines": f.lines, "missing": f.missing, "options": f.options, "popular": f.popular.map(dump)])
+}
+func dump(_ s: GearSheet) -> Dict {
+    clean(["source": s.source, "problem": s.problem, "groups": s.groups.map { g in
+        clean(["title": g.title, "popular": g.popular.map(dump), "rows": g.rows.map { clean(["label": $0.label, "name": $0.name, "lines": $0.lines]) }]) }])
 }
 
 func dump(_ f: FairStatus, _ q: PriceQuote) -> Any? {
@@ -97,7 +108,7 @@ func dump(_ q: PriceQuote) -> Dict {
                "stock": l.stock, "mods": l.mods, "at": l.indexed?.timeIntervalSince1970, "divine": q.listingDivine[l.id]]) },
            "total": q.total, "query": q.queryId, "web": q.webURL?.absoluteString.removingPercentEncoding, "plan": q.plan.map(dump), "note": q.note,
            "cached": q.fromCache, "fair": dump(q.fair, q), "sale": q.sale.map { ["quick": $0.quick, "fair": $0.fair, "est": $0.fromEstimate] as Dict },
-           "learnedBelow": q.learnedBelowExalted, "gear": q.gear.map(dump), "check": q.checkReasons, "checkLine": q.checkLine, "relaxed": q.relaxed,
+           "learnedBelow": q.learnedBelowExalted, "gear": q.gear.map(dump), "flask": q.flask.map(dump), "check": q.checkReasons, "checkLine": q.checkLine, "relaxed": q.relaxed,
            "doubts": q.priceDoubts, "top": q.candidateTop.map { ["name": $0.name, "divine": $0.divine] as Dict }, "headline": q.headline,
            "previewSale": q.previewSale != nil])
 }
@@ -141,6 +152,20 @@ Task {
     put("3 내 장비 기억·비교", "totals", g.gearResistTotals())
     for i in items where !i["id"]!.hasPrefix("stress") {
         if let r = (try? g.parse(i["text"]!)).flatMap({ g.gearResult($0) }) { put("3 내 장비 기억·비교", i["id"]!, dump(r)) }
+    }
+
+    // 플라스크·호신부: 묶음마다 새 폴더에 차례로 기억한 뒤 모든 플라스크·호신부와 비교
+    let flaskItems = items.filter { !$0["id"]!.hasPrefix("stress") }.map { ($0["id"]!, try! base.parse($0["text"]!)) }.filter { GearSlot.of($0.1)?.isFlaskOrCharm == true }
+    for (n, set) in (cases["worn"] as! [[Dict]]).enumerated() {
+        let p = Pricer(dataDirectory: dataDir, config: PricerConfig(), gearFile: outDir.appendingPathComponent("worn/\(n)/my-gear.json"))
+        for (k, x) in set.enumerated() {
+            let text = x["text"] as! String
+            let ask = try! p.gearSlotChoices(text)?.slots.map(\.rawValue) ?? []
+            let slot = (x["slot"] as? String).flatMap(GearSlot.init(rawValue:))
+            put("3b 플라스크·호신부 기억·비교", "\(n)|remember-\(k)", ["ask": ask, "slot": try! p.rememberGear(text, slot: slot)?.slot.rawValue ?? "-"] as Dict)
+        }
+        put("3b 플라스크·호신부 기억·비교", "\(n)|sheet", dump(p.gearSheet()))
+        for (id, item) in flaskItems { put("3b 플라스크·호신부 기억·비교", "\(n)|\(id)", dump(p.flaskResult(item)!)) }
     }
 
     // 요청 한도

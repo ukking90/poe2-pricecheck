@@ -13,7 +13,7 @@ public sealed partial class ItemParser(GameData data)
         (" (implicit)", ModType.Implicit), (" (enchant)", ModType.Enchant), (" (added rune)", ModType.Rune), (" (rune)", ModType.Rune),
         (" (crafted)", ModType.Crafted), (" (fractured)", ModType.Fractured), (" (desecrated)", ModType.Desecrated),
     ];
-    private static readonly char[] NewLines = ['\n', '\v', '\f', '\r', '\u0085', '\u2028', '\u2029'];
+    internal static readonly char[] NewLines = ['\n', '\v', '\f', '\r', '\u0085', '\u2028', '\u2029'];
 
     /// <summary>미가공 젬(스킬·정신력·보조) 사전 분류. 희귀도 줄이 젬이 아니어도(화폐 등) 레벨을 읽는다</summary>
     private const string UncutGemCategory = "UncutSkillGem";
@@ -119,7 +119,8 @@ public sealed partial class ItemParser(GameData data)
         {
             bool small = ParseSmallSection(section, s, item);
             bool props = ParseProperties(section, s, item);
-            if (!small && !props && hasMods) ParseMods(section, s, matcher, item);
+            bool flask = ParseFlask(section, s, item);
+            if (!small && !props && !flask && hasMods) ParseMods(section, s, matcher, item);
         }
         return item;
     }
@@ -191,6 +192,38 @@ public sealed partial class ItemParser(GameData data)
         return used;
     }
 
+    // 플라스크·호신부 속성
+
+    /// <summary>회복·지속·충전 줄이 있는 구역. 같은 구역의 모르는 줄은 호신부가 하는 일이다:
+    /// "+25% to Cold Resistance" 같은 줄을 옵션으로 읽으면 늘 받는 저항처럼 세므로 따로 둔다.</summary>
+    private static bool ParseFlask(List<string> section, ClientStrings s, ParsedItem item)
+    {
+        if (GearSlots.Of(item)?.IsFlaskOrCharm() != true) return false;
+        var f = new FlaskProps();
+        bool found = false;
+        foreach (var raw in section)
+        {
+            var line = raw.Replace(" (augmented)", "");
+            bool hit = true;
+            if (s.FlaskRecovery.Match(line) is { Success: true } r)
+            {
+                var amount = Decimal(r.Groups["n"].Value);
+                if (r.Groups["kind"].Value is "생명력" or "Life") f.Life = amount; else f.Mana = amount;
+                (f.Seconds, f.Repeats) = (Decimal(r.Groups["s"].Value), r.Groups["every"].Value is "마다" or "every");
+            }
+            else if (s.FlaskDuration.Match(line) is { Success: true } d) f.Seconds = Decimal(d.Groups["s"].Value);
+            else if (s.FlaskCharges.Match(line) is { Success: true } c) (f.ChargesUsed, f.ChargesMax) = (Decimal(c.Groups["u"].Value), Decimal(c.Groups["m"].Value));
+            else
+            {
+                hit = false;
+                if (!Has(line, s.FlaskCurrent) && !Has(line, s.Quality)) f.Effects.Add(line);
+            }
+            found |= hit;
+        }
+        if (found) item.Flask = f;
+        return found;
+    }
+
     // 옵션
 
     private void ParseMods(List<string> section, ClientStrings s, StatMatcher matcher, ParsedItem item)
@@ -198,11 +231,14 @@ public sealed partial class ItemParser(GameData data)
         // 고급 복사: "{ 접두어 속성 부여 "이름" (등급: 1) — 태그 }" 다음 줄들이 그 옵션
         var group = (Type: ModType.Explicit, Tier: (int?)null);
         List<(string Text, ModType Type, int? Tier)> lines = [];
+        bool hasHeader = false;
+        int modsBefore = item.Mods.Count;
+        List<string> missed = [];
         foreach (var raw in section)
         {
             if (raw.StartsWith('{') && raw.EndsWith('}'))
             {
-                item.IsAdvancedCopy = true;
+                item.IsAdvancedCopy = hasHeader = true;
                 group = ModHeader(raw, s);
                 continue;
             }
@@ -230,17 +266,26 @@ public sealed partial class ItemParser(GameData data)
                 item.Mods.Add(MakeMod(line + " / " + lines[i + 1].Text, type, tier, two));
                 i++;
             }
-            else item.UnknownLines.Add(line);
+            else
+            {
+                item.UnknownLines.Add(line);
+                if (type != ModType.Implicit) missed.Add(line);
+            }
         }
+        // 머리줄({ 접두어 … })이 있거나 다른 줄이 옵션으로 읽힌 구역이면 못 읽은 줄도 옵션이다(설명·맛 글귀 구역과 가름)
+        if (hasHeader || item.Mods.Count > modsBefore) item.Flask?.UnreadOptions.AddRange(missed.Select(WithoutRolls));
     }
 
     [GeneratedRegex(@"\([+-]?[\d.]+(-[+-]?[\d.]+)?\)", RegexOptions.CultureInvariant)]
     private static partial Regex RollRange();
 
+    /// <summary>고급 복사의 굴림 범위를 뗀다: "37(31-38)% 증가" → "37% 증가"</summary>
+    private static string WithoutRolls(string text) => RollRange().Replace(text, "");
+
     private ParsedMod MakeMod(string text, ModType type, int? tier, StatMatcher.Match m)
     {
         var stat = data.Stat(m.StatIndex);
-        return new ParsedMod(RollRange().Replace(text, ""), type, stat.Ref, stat.TradeId(type) ?? stat.TradeId(ModType.Explicit),
+        return new ParsedMod(WithoutRolls(text), type, stat.Ref, stat.TradeId(type) ?? stat.TradeId(ModType.Explicit),
                              m.Value, m.RollMin, m.RollMax, tier, stat.Better, stat.IsOption);
     }
 
@@ -260,6 +305,12 @@ public sealed partial class ItemParser(GameData data)
     }
 
     // 숫자 도우미
+
+    [GeneratedRegex(@"^[0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?$", RegexOptions.CultureInvariant)]
+    private static partial Regex Thousands();
+
+    /// <summary>"1,104" → 1104, "3.60" → 3.6, "3,30"(쉼표를 소수점으로 쓰는 지역 설정) → 3.3</summary>
+    internal static double? Decimal(string s) => Text.Double(s.Replace(",", Thousands().IsMatch(s) ? "" : "."));
 
     private static string DigitsOnly(string s) => string.Concat(s.TakeWhile(c => c != '(').Where(c => char.IsNumber(c) || c == '.'));
 

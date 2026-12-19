@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let preview = PreviewController()
     private var detail: DetailWindowController?
     private var settingsWindow: SettingsWindowController?
+    private var gearWindow: GearWindowController?
     private var pricer: Pricer!
     private var busy = false
     private var hotKeyProblem: String?
@@ -95,6 +96,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(withTitle: gear.isEmpty ? "내 장비: 아직 없음 — 장착한 템 위에서 \(s.rememberHotKey.display)"
                                              : "내 장비: \(gear.count)부위 기억됨 (\(GearSlot.allCases.filter { gear[$0] != nil }.map(\.label).joined(separator: "·")))",
                      action: nil, keyEquivalent: "")
+        for line in pricer.myGear.problem?.components(separatedBy: "\n") ?? [] { add(menu, "⚠️ \(line)", #selector(revealGearProblem)) }
+        add(menu, "내 장비 보기…", #selector(openGear))
         add(menu, "클립보드의 템을 내 장비로 기억", #selector(rememberClipboard))
         if !gear.isEmpty {
             add(menu, "내 장비 파일 위치 열기", #selector(revealGear))
@@ -140,6 +143,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settingsWindow?.show(pricer: pricer)
     }
 
+    @objc private func openGear() {
+        if gearWindow == nil {
+            let w = GearWindowController()
+            w.onClosed = { [weak self] in
+                self?.gearWindow = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { malloc_zone_pressure_relief(nil, 0) }
+            }
+            gearWindow = w
+        }
+        gearWindow?.show(pricer: pricer)
+    }
+
     @objc private func clearCache() {
         pricer.config = Settings.shared.pricerConfig // 설정을 다시 넣으면 미리보기 캐시가 비워진다
         pricer.store.releaseNow()
@@ -161,22 +176,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func revealGear() {
-        guard let url = pricer.myGear.fileURL else { return }
-        NSWorkspace.shared.activateFileViewerSelecting([url])
+        let urls = [pricer.myGear.fileURL, pricer.myGear.flaskFileURL].compactMap { $0 }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+        if !urls.isEmpty { NSWorkspace.shared.activateFileViewerSelecting(urls) }
     }
 
-    @objc private func clearGear() { pricer.myGear.clear() }
+    /// 읽지 못했거나 이름을 바꿔 남긴 장비 파일(없으면 장비 파일) 위치
+    @objc private func revealGearProblem() {
+        let urls = pricer.myGear.problemFiles
+        if urls.isEmpty { revealGear() } else { NSWorkspace.shared.activateFileViewerSelecting(urls) }
+    }
+
+    @objc private func clearGear() {
+        pricer.myGear.clear()
+        gearWindow?.refresh()
+    }
 
     /// 내 장비로 기억(텍스트만 로컬 파일에). 거래소 호출 없음.
-    /// 무기는 같은 템이 이미 한 칸에 있으면 그 칸, 아니면 1번·2번 무기 중 어디에 둘지 묻는다(slot: 고른 칸).
+    /// 무기·호신부는 같은 템이 이미 한 칸에 있으면 그 칸, 아니면 어느 칸에 둘지 묻는다(slot: 고른 칸).
     private func remember(_ text: String, at mouse: NSPoint, slot: GearSlot? = nil) {
         do {
-            if slot == nil, let item = try pricer.gearNeedsWeaponChoice(text) {
-                askWeaponSlot(text, item: item, at: mouse)
+            if slot == nil, let ask = try pricer.gearSlotChoices(text) {
+                askSlot(text, item: ask.item, slots: ask.slots, at: mouse)
                 return
             }
+            let before = pricer.myGear.problem
             if let r = try pricer.rememberGear(text, slot: slot) {
-                preview.show(.message("내 장비로 기억: \(r.slot.label) — \(r.item.displayName)"), at: mouse, autoHide: 2.5)
+                // 읽지 못한 파일을 이번에 남겼거나 쓰지 못했으면 바로 알린다(남겼다는 말은 한 번만)
+                let problem = pricer.myGear.problem.flatMap { $0 == before && !pricer.myGear.hasUnsaved ? nil : "\n" + $0 } ?? ""
+                preview.show(.message("내 장비로 기억: \(r.slot.label) — \(r.item.displayName)" + problem), at: mouse,
+                             autoHide: problem.isEmpty ? 2.5 : 8)
+                gearWindow?.refresh()
             } else {
                 preview.show(.message("장비가 아니라 기억하지 않았어요"), at: mouse, autoHide: 2.5)
             }
@@ -185,16 +215,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// 무기 칸 고르기(클릭). Esc·마우스를 멀리·시간이 지나면 기억하지 않는다.
-    private func askWeaponSlot(_ text: String, item: ParsedItem, at mouse: NSPoint) {
-        let slots: [GearSlot] = [.weapon, .weapon2]
+    /// 무기·호신부 칸 고르기(클릭). Esc·마우스를 멀리·시간이 지나면 기억하지 않는다.
+    private func askSlot(_ text: String, item: ParsedItem, slots: [GearSlot], at mouse: NSPoint) {
         let held = slots.map { s in
-            "\(s.label) \(pricer.myGear.entries[s].flatMap { try? pricer.parse($0.text) }?.name ?? "비어 있음")"
+            let it = pricer.myGear.entries[s].flatMap { try? pricer.parse($0.text) }
+            return "\(s.label) \(it.map { s.isCharm ? pricer.flaskGuide.kindName($0) : $0.name } ?? "비어 있음")"
         }
         let options: [(label: String, run: () -> Void)] = slots.map { s in
             (s.label, { [weak self] in self?.remember(text, at: mouse, slot: s) })
         }
-        preview.show(.choice(title: "어느 무기 칸에 기억할까요? — \(item.displayName)",
+        preview.show(.choice(title: "어느 \(slots[0].isCharm ? "호신부" : "무기") 칸에 기억할까요? — \(item.displayName)",
                              note: "지금: " + held.joined(separator: " · "), options: options),
                      at: mouse, autoHide: 10)
     }
@@ -247,8 +277,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 오류 표시. 거래소 한도 대기면 남은 초를 1초마다 줄여 보이고, 템을 알면 내 장비 비교(로컬)도 함께 보인다.
     private func showError(_ error: Error, at point: NSPoint? = nil, item: ParsedItem? = nil) {
         if let w = pricer.waiting(for: error, item: item) {
-            preview.show(.waiting(until: w.until, gear: w.gear), at: point,
+            preview.show(.waiting(until: w.until, gear: w.gear, flask: w.flask), at: point,
                          autoHide: max(Settings.shared.previewSeconds, 4))
+        } else if let lines = item.flatMap({ pricer.flaskResult($0) })?.lines, !lines.isEmpty {
+            // 거래소가 모르는 새 호신부(정화의 호신부 등)도 내 것과 다른 점은 보인다
+            preview.show(.message(([error.localizedDescription] + lines).joined(separator: "\n")), at: point,
+                         autoHide: Settings.shared.previewSeconds)
         } else {
             preview.show(.message(error.localizedDescription), at: point, autoHide: 3)
         }

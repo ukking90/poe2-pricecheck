@@ -48,6 +48,8 @@ internal static class Smoke
                     Keys();
                     Clipboard();
                     await Views();
+                    await Flasks();
+                    GearFiles();
                     await EndToEnd();
                 }
                 await Regression.Run();
@@ -171,13 +173,7 @@ internal static class Smoke
         var settings = new AppSettings { League = "Normal" };
         ParsedItem boots = p.Parse(Item("ko_rare_boots_advanced")), bow = p.Parse(Item("ko_rare_crossbow"));
         void Preview(string name, ParsedItem item, PriceQuote q) => Save(name, PreviewPanel.Frame(PreviewPanel.ResultView(item, q)));
-        async Task Detail(string name, ParsedItem item, PriceQuote? q, string? error = null, GearResult? gear = null)
-        {
-            var w = new DetailWindow(p, settings, item);
-            Save(name, new Border { Width = 460, Height = 760, Background = Ui.Panel, Padding = new(14, 12, 14, 12), Child = w.ViewFor(item, q, error, gear) });
-            w.Close();
-            await Task.Yield();
-        }
+        Task Detail(string name, ParsedItem item, PriceQuote? q, string? error = null, GearResult? gear = null) => DetailShot(p, settings, name, item, q, error, gear);
 
         Preview("preview-01-rare", boots, await p.Preview(boots));
         await Detail("detail-01-rare", boots, await p.Detail(boots));
@@ -211,7 +207,7 @@ internal static class Smoke
         var before = Native.GetForegroundWindow();
         var panel = new PreviewPanel();
         SetCursorPos(Corner().X, Corner().Y); // 마우스가 멀면 바로 닫히므로
-        panel.Waiting(DateTime.UtcNow.AddSeconds(77), p.GearResultFor(boots), 30, Corner());
+        panel.Waiting(DateTime.UtcNow.AddSeconds(77), p.GearResultFor(boots), null, 30, Corner());
         await Task.Delay(300);
         var window = Application.Current.Windows.OfType<FloatingWindow>().First();
         var hwnd = new WindowInteropHelper(window).Handle;
@@ -228,6 +224,18 @@ internal static class Smoke
         Native.GetWindowRect(hwnd, out r);
         Check("안내가 붙은 시세도 화면 안에 뜸", r.Right < Corner().X + 5 && r.Bottom < Corner().Y + 5 && r.Left >= 0, $"{r.Left},{r.Top} ~ {r.Right},{r.Bottom}");
         Grab("preview-11-notice");
+        // 작은 창이 이미 떠 있는데 긴 안내가 붙을 때(장비를 기억하다 깨진 장비 파일을 찾은 때 등): 커져도 바로 화면 안에 있다
+        panel.Close();
+        panel.Message("내 장비로 기억: 장화 — 폭풍 걸음", 30, Corner());
+        await Task.Delay(200);
+        panel.Notice("읽지 못한 장비 파일을 남겨 둠: my-gear.broken-2026-12-19-143005.json, my-gear-flasks.broken-2026-12-19-143005.json\n장비 파일에 쓰지 못함: my-gear.json — 앱을 끄면 새로 기억한 것이 사라짐", 30);
+        await Task.Delay(200);
+        Native.GetWindowRect(new WindowInteropHelper(Application.Current.Windows.OfType<FloatingWindow>().First()).Handle, out r);
+        Check("화면 구석의 작은 창에 긴 안내가 붙어도 화면 안", r.Right < Corner().X + 5 && r.Bottom < Corner().Y + 5 && r.Left >= 0 && r.Top >= 0, $"{r.Left},{r.Top} ~ {r.Right},{r.Bottom} / 구석 {Corner().X},{Corner().Y}");
+        panel.Close();
+        panel.Message("다음 시험", 30, Corner());
+        await Task.Delay(200);
+        hwnd = new WindowInteropHelper(Application.Current.Windows.OfType<FloatingWindow>().First()).Handle;
         panel.Message(CopySetting.NothingCopiedMessage("Ctrl+Alt+C"), 1);
         await Task.Delay(200);
         Grab("preview-10-message");
@@ -261,14 +269,210 @@ internal static class Smoke
         Save("settings", content, 660, back: Brushes.White);
         s.Close();
 
-        void Grab(string name)
+    }
+
+    /// <summary>떠 있는 창의 내용을 그림으로</summary>
+    private static void Grab(string name)
+    {
+        var w = Application.Current.Windows.OfType<FloatingWindow>().First();
+        var content = (UIElement)w.Content;
+        w.Content = null;
+        Save(name, content);
+        w.Content = content;
+    }
+
+    private static async Task DetailShot(Pricer p, AppSettings settings, string name, ParsedItem item, PriceQuote? q, string? error = null, GearResult? gear = null, FlaskResult? flask = null)
+    {
+        var w = new DetailWindow(p, settings, item);
+        Save(name, new Border { Width = 460, Height = 760, Background = Ui.Panel, Padding = new(14, 12, 14, 12), Child = w.ViewFor(item, q, error, gear, flask) });
+        w.Close();
+        await Task.Yield();
+    }
+
+    // 플라스크·호신부
+
+    private static IEnumerable<DependencyObject> Inside(DependencyObject d) =>
+        Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(d)).Select(i => VisualTreeHelper.GetChild(d, i)).SelectMany(c => Inside(c).Prepend(c));
+
+    /// <summary>미리보기를 그 폭으로 펼쳐, 두 줄을 넘쳐 "…"로 끝나는 글들</summary>
+    private static List<string> Cut(ParsedItem item, PriceQuote q)
+    {
+        var view = PreviewPanel.Frame(PreviewPanel.ResultView(item, q));
+        System.Windows.Documents.TextElement.SetFontFamily(view, Ui.Font);
+        view.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        view.Arrange(new Rect(view.DesiredSize));
+        List<string> cut = [];
+        foreach (var t in Inside(view).OfType<TextBlock>().Where(t => !double.IsInfinity(t.MaxHeight)))
         {
-            var w = Application.Current.Windows.OfType<FloatingWindow>().First();
-            var content = (UIElement)w.Content;
-            w.Content = null;
-            Save(name, content);
-            w.Content = content;
+            var all = Ui.Short(t.Text, 99, t.FontSize, bold: t.FontWeight == FontWeights.SemiBold);
+            all.FontFamily = Ui.Font;
+            all.Measure(new Size(t.ActualWidth, double.PositiveInfinity));
+            if (all.DesiredSize.Height > t.MaxHeight + 1) cut.Add(t.Text);
         }
+        return cut;
+    }
+
+    private static async Task Flasks()
+    {
+        var settings = new AppSettings { League = "Normal" };
+        Pricer New(string name) => new(Path.Combine(AppContext.BaseDirectory, "data"), new PricerConfig { League = "Normal" }, null, null, Path.Combine(AppSettings.Folder, name, "my-gear.json"), new Http(new Stub()));
+        var p = New("flasks");
+        PriceQuote Priced(ParsedItem i, Pricer? with = null) => new()
+        {
+            Source = QuoteSource.Trade, Divine = 0.1, ExaltedPerDivine = 200, Verdict = Verdict.Sell, Total = 3, Gear = (with ?? p).GearResultFor(i), Flask = (with ?? p).FlaskResultFor(i),
+            Plan = QueryBuilder.Plan(i), Listings = [.. Enumerable.Range(1, 8).Select(n => new Listing($"l{n}", n * 5, "exalted", DateTime.UtcNow.AddHours(-n), "s", 80, false, [], null))],
+        };
+        void Preview(string name, ParsedItem i) => Save(name, PreviewPanel.Frame(PreviewPanel.ResultView(i, Priced(i))));
+        ParsedItem life = p.Parse(Item("ko_life_flask_magic_advanced")), unique = p.Parse(Item("ko_life_flask_unique_advanced")), thaw = p.Parse(Item("ko_charm_magic_advanced")),
+            fresh = p.Parse(Item("ko_charm_new_base"));
+
+        // 내 장비를 다른 것만 기억했을 때
+        p.RememberGear(Item("ko_magic_boots"));
+        Preview("flask-01-missing", life);
+        p.RememberGear(Item("ko_life_flask_magic"));
+        p.RememberGear(Item("ko_charm_unique"), GearSlot.Charm1);
+        p.RememberGear(Item("en_charm_normal"), GearSlot.Charm2);
+        Preview("flask-02-life", life);
+        Preview("flask-03-charm-same", thaw);
+        Preview("flask-04-charm-other", fresh);
+        await DetailShot(p, settings, "flask-05-detail-life", life, Priced(life));
+        await DetailShot(p, settings, "flask-06-detail-charm", thaw, Priced(thaw));
+        await DetailShot(p, settings, "flask-07-detail-error", fresh, null, PriceError.UnknownItem(fresh.Name).Message, null, p.FlaskResultFor(fresh));
+        // 문구가 짐작과 달라 못 읽은 줄
+        var odd = p.Parse(Item("ko_life_flask_magic").Replace("5초 동안 355 (augmented) 생명력 회복", "5초 동안 생명력 355 회복"));
+        Check("[플라스크] 못 읽은 줄이 있으면 차이 없음이라 하지 않음", p.FlaskResultFor(odd)!.Lines.Any(l => l.StartsWith("읽지 못함: 이 템의 회복 줄")), string.Join(" / ", p.FlaskResultFor(odd)!.Lines));
+        Preview("flask-08-unread", odd);
+
+        // 옵션이 많은 고유: 미리보기는 두 줄까지와 "…", 상세는 모두 보이고 매물 자리가 남는다
+        Preview("flask-09-long-unique", unique);
+        var cut = Cut(unique, Priced(unique));
+        Check("[플라스크] 긴 줄도 이 템만·내 것만이 자기 줄에서 시작", Priced(unique).Flask!.Lines.Any(l => l.StartsWith("내 것만")), $"미리보기에서 넘친 줄 {cut.Count}");
+        var window = new DetailWindow(p, settings, unique);
+        var view = new Border { Width = 460, Height = 760, Padding = new(14, 12, 14, 12), Child = window.ViewFor(unique, Priced(unique)) };
+        System.Windows.Documents.TextElement.SetFontFamily(view, Ui.Font);
+        view.Measure(new Size(460, 760));
+        view.Arrange(new Rect(0, 0, 460, 760));
+        view.UpdateLayout();
+        var lists = Inside(view).OfType<ScrollViewer>().ToList();
+        Check("[플라스크] 상세: 비교 줄은 줄 수를 막지 않고, 매물 목록이 90 넘게 남음",
+              Inside(view).OfType<TextBlock>().Where(t => t.Text.StartsWith("내 ") || t.Text.StartsWith("이 템")).All(t => double.IsInfinity(t.MaxHeight)) && lists[^1].ActualHeight >= 90,
+              $"위쪽 {lists[0].ActualHeight:F0}(내용 {lists[0].ExtentHeight:F0}), 목록 {lists[^1].ActualHeight:F0}");
+        view.Child = null;
+        await DetailShot(p, settings, "flask-10-detail-long-unique", unique, Priced(unique));
+        window.Close();
+
+        // 마법 옵션의 모든 짝이 미리보기 두 줄 안에 다 들어가는지
+        foreach (var (key, head, slot) in new[] { ("lifeFlask", "생명력 플라스크\n아이템 희귀도: 마법\n극한의 생명력 플라스크\n--------\n3초 동안 920 생명력 회복", GearSlot.LifeFlask),
+                                                  ("manaFlask", "마나 플라스크\n아이템 희귀도: 마법\n극한의 마나 플라스크\n--------\n3초 동안 310 마나 회복", GearSlot.ManaFlask),
+                                                  ("charm", "호신부\n아이템 희귀도: 마법\n해동 호신부\n--------\n3초 지속", GearSlot.Charm1) })
+        {
+            var options = p.FlaskGuide.Table!.Options[key];
+            var texts = KoreanStats();
+            string Line(FlaskGuide.Stat s)
+            {
+                double v = s.Best?[1] ?? 0;
+                var t = texts[s.Ref].FirstOrDefault(x => x.Contains("감소") == v < 0) ?? texts[s.Ref][0];
+                return t.Replace("#", FlaskText.Num(v));
+            }
+            var magic = (from a in options where a.Gen == "prefix" from b in options where b.Gen == "suffix"
+                         select p.Parse($"아이템 종류: {head}\n사용 시 충전 75 중 10 소모\n--------\n아이템 레벨: 84\n--------\n{string.Join("\n", a.Stats.Concat(b.Stats).Select(Line))}")).ToList();
+            int pairs = 0;
+            List<string> bad = [];
+            foreach (var mine in magic)
+                foreach (var other in magic.Where(o => o != mine))
+                {
+                    pairs++;
+                    var q = Priced(other) with { Flask = FlaskCompare.Compare(other, new Dictionary<GearSlot, ParsedItem> { [slot] = mine }, p.FlaskGuide) };
+                    bad.AddRange(Cut(other, q));
+                }
+            Check($"[플라스크] {key} 마법 옵션의 모든 짝이 미리보기에서 잘리지 않음", magic.Count > 10 && bad.Count == 0, $"{pairs}짝 가운데 {bad.Count}줄 잘림 {bad.FirstOrDefault()}");
+        }
+
+        // 작은 창들
+        var panel = new PreviewPanel();
+        SetCursorPos(Corner().X, Corner().Y);
+        panel.Waiting(DateTime.UtcNow.AddSeconds(77), null, p.FlaskResultFor(life), 30, Corner());
+        await Task.Delay(200);
+        Grab("flask-11-waiting");
+        panel.Message(PriceError.UnknownItem(fresh.Name).Message, 30, Corner(), p.FlaskResultFor(fresh));
+        await Task.Delay(200);
+        Grab("flask-12-unknown-base");
+        panel.Close();
+
+        // 내 장비 창
+        p.RememberGear(Item("ko_mana_flask_normal"));
+        var gear = new GearWindow(p, settings);
+        gear.Show();
+        await Task.Delay(400);
+        Check("[플라스크] 내 장비 창: 모든 칸과 많이 쓴 종류", Said(gear) is var said && Enum.GetValues<GearSlot>().All(s => said.Contains(s.Label())) && said.Contains("해동 199 ✓") && said.Contains("내게 없는 종류"), $"{gear.ActualWidth:F0}×{gear.ActualHeight:F0}");
+        p.RememberGear(Item("ko_rare_boots_advanced"));
+        gear.Refresh();
+        await Task.Delay(100);
+        Check("[플라스크] 기억이 바뀌면 창도 바뀜", Said(gear).Contains("폭풍 걸음"));
+        var scroll = (ScrollViewer)gear.Content;
+        var sheet = (UIElement)scroll.Content;
+        scroll.Content = null;
+        Save("gear-window", sheet, 504, back: Ui.Panel);
+        Save("gear-window-problem", GearWindow.View(p.GearSheet() with { Groups = [], Problem = "장비 파일을 다 읽지 못함: my-gear.json — 다음에 기억할 때 이름을 바꿔 남김" }, "Ctrl+Shift+E"), 504, back: Ui.Panel);
+        gear.Close();
+
+        Dictionary<string, List<string>> KoreanStats()
+        {
+            Dictionary<string, List<string>> found = [];
+            var stat = "";
+            foreach (var f in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "data", "ko.tsv")).Select(l => l.Split('\t')))
+            {
+                if (f[0] == "S") stat = f[1];
+                if (f[0] == "M") (found.TryGetValue(stat, out var l) ? l : found[stat] = []).Add(f[1].Replace("\\n", "\n"));
+            }
+            return found;
+        }
+        static string Said(Window w) => string.Join(" | ", Inside(w).OfType<TextBlock>().Select(t => t.Text));
+    }
+
+    /// <summary>장비 파일: 윈도우에서만 나는 일(다른 프로그램이 파일을 쥠)과, 켜 둔 채 되살리기</summary>
+    private static void GearFiles()
+    {
+        var dir = Path.Combine(AppSettings.Folder, "files");
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, "my-gear.json");
+        const string good = """{"version":1,"slots":{"belt":{"savedAt":"2026-12-16T14:48:21Z","text":"belt-text"},"boots":{"savedAt":"2026-12-16T14:48:21Z","text":"boots-text"}}}""";
+        var boots = Item("ko_magic_boots");
+        Pricer New() => new(Path.Combine(AppContext.BaseDirectory, "data"), new PricerConfig(), gearFile: file, http: new Http(new Stub()));
+        File.WriteAllText(file, good);
+        Pricer p;
+        using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            p = New();
+            Check("[장비 파일] 다른 프로그램이 쥔 채 켜면 못 읽었다고 알림", p.MyGear.Entries.Count == 0 && p.MyGear.Problem?.StartsWith("장비 파일을 다 읽지 못함: my-gear.json") == true, p.MyGear.Problem);
+            p.RememberGear(boots);
+            Check("[장비 파일] 쥐고 있는 동안에는 쓰지 못했다고 알림", p.MyGear.HasUnsaved, p.MyGear.Problem);
+        }
+        Check("[장비 파일] 쥐고 있던 파일은 그대로", File.ReadAllText(file) == good);
+        p.RememberGear(boots);
+        Check("[장비 파일] 놓으면 저절로 다시 읽고, 기억해도 남은 칸이 있음", p.MyGear.Problem == null && New().MyGear.Entries is { Count: 2 } e && e[GearSlot.Belt].Text == "belt-text" && e[GearSlot.Boots].Text == boots
+              && Directory.GetFiles(dir).Length == 1, string.Join(", ", Directory.GetFiles(dir).Select(Path.GetFileName)));
+
+        File.WriteAllText(file, "깨짐");
+        p = New();
+        File.WriteAllText(file, good); // 켜 둔 채 되살림
+        p.RememberGear(Item("en_ring_implicit_advanced"));
+        Check("[장비 파일] 켜 둔 채 되살린 파일을 덮어쓰지 않음", New().MyGear.Entries.Count == 3 && File.ReadAllText(file).Contains("boots-text"));
+
+        File.WriteAllText(file, "또 깨짐");
+        p = New();
+        p.RememberGear(boots);
+        var kept = Directory.GetFiles(dir, "my-gear.broken-*.json");
+        Check("[장비 파일] 깨진 채 기억하면 원본을 이름 바꿔 남김", kept.Length == 1 && File.ReadAllText(kept[0]) == "또 깨짐", string.Join(", ", kept.Select(Path.GetFileName)));
+
+        // "모두 지우고 끄기"는 남겨 둔 장비 파일까지 지운다. 다른 파일은 그대로
+        var before = AppSettings.Folder;
+        AppSettings.Folder = dir;
+        p.RememberGear(Item("ko_life_flask_magic"));
+        File.WriteAllText(Path.Combine(dir, "my-notes.txt"), "x");
+        AppSettings.DeleteAll();
+        AppSettings.Folder = before;
+        Check("[장비 파일] 모두 지우기: 장비 파일 셋 다", Directory.GetFiles(dir).Select(Path.GetFileName).SequenceEqual(["my-notes.txt"]), string.Join(", ", Directory.GetFiles(dir).Select(Path.GetFileName)));
     }
 
     /// <summary>첫 모니터의 오른쪽 아래 구석(실제 픽셀)</summary>
@@ -407,6 +611,34 @@ internal static class Smoke
         Check("무기 칸 묻기", Texts().Contains("어느 무기 칸에 기억할까요?"), Texts());
         await Click(Find<Button>("2번 무기")!);
         Check("2번 무기 칸에 기억", Texts().Contains("내 장비로 기억: 2번 무기 — 재앙 쇠뇌") && GameInFront(), Texts());
+
+        // 호신부는 세 칸 중 어디인지, 같은 호신부면 묻지 않는다
+        gives = "ko_charm_unique";
+        await Press(Native.VK_LCONTROL, Native.VK_LSHIFT, 'E');
+        Check("호신부 칸 묻기", Texts().Contains("어느 호신부 칸에 기억할까요?") && Texts().Contains("호신부 3 비어 있음"), Texts());
+        Grab("flask-13-choice");
+        await Task.Delay(100); // 창에 내용을 돌려놓은 것이 다시 펼쳐질 때까지
+        await Click(Find<Button>("호신부 3")!);
+        Check("호신부 3 칸에 기억", Texts().Contains("내 장비로 기억: 호신부 3 — 태동하는 희망") && GameInFront(), Texts());
+        await Press(Native.VK_LCONTROL, Native.VK_LSHIFT, 'E');
+        Check("같은 호신부는 묻지 않고 그 칸", Texts().Contains("내 장비로 기억: 호신부 3"), Texts());
+        gives = "ko_life_flask_magic";
+        await Press(Native.VK_LCONTROL, Native.VK_LSHIFT, 'E');
+        Check("플라스크는 묻지 않음", Texts().Contains("내 장비로 기억: 생명력 플라스크") && File.ReadAllText(Path.Combine(AppSettings.Folder, "my-gear-flasks.json")).Contains("lifeFlask"), Texts());
+        gives = "ko_life_flask_magic_advanced";
+        await Press(Native.VK_LCONTROL, 'D');
+        Check("플라스크 미리보기에 다른 점", Texts().Contains("내 장비 대비: 회복량 355(5초)→1104(3초)") && Texts().Contains("내 것만 있는 옵션"), Texts());
+        await Press(Native.VK_LCONTROL, Native.VK_LSHIFT, 'D');
+        Check("플라스크 상세에 최고 값과 많이 쓴 종류", Texts().Contains("최고 1등급은 -30~-32%") && Texts().Contains("상위권이 많이 쓴 생명력 플라스크"), Texts());
+        foreach (var w in Application.Current.Windows.OfType<DetailWindow>().ToList()) w.Close();
+        // 장비 파일이 깨진 채 기억하면 남겨 둔 파일 이름을 알린다
+        File.WriteAllText(Path.Combine(AppSettings.Folder, "my-gear.json"), "깨짐");
+        gives = "ko_magic_boots";
+        await Press(Native.VK_LCONTROL, Native.VK_LSHIFT, 'E');
+        Check("깨진 장비 파일을 남기고 알림", Texts().Contains("내 장비로 기억: 장화") && Texts().Contains("읽지 못한 장비 파일을 남겨 둠: my-gear.broken-"), Texts());
+        Grab("flask-14-kept-file");
+        Send([(Native.VK_ESCAPE, true), (Native.VK_ESCAPE, false)]);
+        await Task.Delay(200);
 
         // 게임이 복사에 답하지 않을 때
         System.Windows.Clipboard.SetText("그대로 있어야 함");

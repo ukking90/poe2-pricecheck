@@ -73,8 +73,10 @@ public sealed class AppSettings
     {
         try
         {
-            foreach (var name in new[] { "settings.json", "my-gear.json", "poesessid.dat", "fair-weights.json", "fair-live.json", "fair-live.lock", "trade-wait.json" })
+            foreach (var name in new[] { "settings.json", "my-gear.json", "my-gear-flasks.json", "poesessid.dat", "fair-weights.json", "fair-live.json", "fair-live.lock", "trade-wait.json" })
                 File.Delete(Path.Combine(Folder, name));
+            // 읽지 못해 이름을 바꿔 남겨 둔 장비 파일(MyGear)
+            foreach (var kept in Directory.Exists(Folder) ? Directory.GetFiles(Folder, "my-gear*.broken-*.json") : []) File.Delete(kept);
             if (Directory.Exists(Folder) && !Directory.EnumerateFileSystemEntries(Folder).Any()) Directory.Delete(Folder);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }

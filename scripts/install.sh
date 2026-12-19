@@ -16,7 +16,8 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/data"
 cp "$BIN" "$APP/Contents/MacOS/$APP_NAME"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
-cp Resources/data/ko.tsv Resources/data/en.tsv Resources/data/build-crossbow-tactician.json "$APP/Contents/Resources/data/"
+cp Resources/data/ko.tsv Resources/data/en.tsv Resources/data/build-crossbow-tactician.json \
+  Resources/data/flask-charm-options.json Resources/data/flask-charm-usage.json "$APP/Contents/Resources/data/"
 cp LICENSE NOTICE "$APP/Contents/Resources/"
 
 # ad-hoc 서명(개발자 인증서 없음). 다시 설치하면 서명이 바뀌어 손쉬운 사용 권한을 다시 켜야 할 수 있다.

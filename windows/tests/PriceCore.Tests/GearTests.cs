@@ -149,6 +149,216 @@ public class GearTests
         Assert.Equal(GearSlot.Weapon, g.Remember("other-text", bow));
     }
 
+    private static string Slot(string name, string at = "2026-12-16T14:48:21Z") => $"\"{name}\":{{\"savedAt\":\"{at}\",\"text\":\"{name}-text\"}}";
+    private static string SlotFile(params string[] slots) => $"{{\"version\":1,\"slots\":{{{string.Join(",", slots)}}}}}";
+    private static string FlaskFile(string gearFile) => gearFile.Replace("my-gear.json", "my-gear-flasks.json");
+    private static int FileCount(string file) => Directory.GetFiles(Path.GetDirectoryName(file)!).Length;
+
+    /// <summary>읽지 못한 장비 파일은 다음에 기억할 때 덮어쓰지 않고 이름을 바꿔 남긴다</summary>
+    [Theory]
+    [InlineData("""{"version":1,"slots":{"belt":{"savedAt":"2026-12-16T14:48:21Z","text":"belt-te""")]
+    [InlineData("")]
+    [InlineData("  \n")]
+    [InlineData("{}")]
+    [InlineData("""{"version":1,"slots":[]}""")]
+    [InlineData("""{"version":1,"slots":{"belt":"belt-text"}}""")]
+    [InlineData("""{"version":1,"slots":{"belt":{"text":"짝 없는 글자 \ud800"}}}""")]
+    public void BrokenGearFileIsNotOverwritten(string broken)
+    {
+        var file = GearFile();
+        File.WriteAllText(file, broken);
+        var p = Offline(gearFile: file);
+        p.RememberGear(Text("ko_magic_boots"));
+        // 새로 기억한 것은 원래 이름의 파일에 있고, 어느 파일을 남겼는지 알린다
+        Assert.Equal([GearSlot.Boots], new MyGear(file).Entries.Keys);
+        var kept = Assert.Single(p.MyGear.ProblemFiles);
+        Assert.Equal(broken, File.ReadAllText(kept));
+        Assert.Matches(@"^my-gear\.broken-\d{4}-\d\d-\d\d-\d{6}\.json$", Path.GetFileName(kept));
+        Assert.Equal($"읽지 못한 장비 파일을 남겨 둠: {Path.GetFileName(kept)}", p.MyGear.Problem);
+        Assert.Equal(p.MyGear.Problem, p.GearSheet().Problem);
+        // 한 번 남긴 뒤에는 더 만들지 않는다
+        p.RememberGear(Text("ko_rare_boots_advanced"));
+        Assert.Equal(2, FileCount(file));
+    }
+
+    /// <summary>깨진 글자가 든 파일도 남긴다. 메모장이 BOM 을 붙이거나 UTF-16 으로 저장한 파일은 멀쩡한 것으로 읽는다(윈도우에서 손으로 고친 경우)</summary>
+    [Fact]
+    public void FileEncodings()
+    {
+        var good = SlotFile(Slot("belt"), Slot("ring1")).Replace("belt-text", "허리띠").Replace(",", ",\r\n");
+        foreach (var code in new System.Text.Encoding[] { new System.Text.UTF8Encoding(false), new System.Text.UTF8Encoding(true), System.Text.Encoding.Unicode, System.Text.Encoding.BigEndianUnicode })
+        {
+            var file = GearFile();
+            File.WriteAllText(file, good, code);
+            var g = new MyGear(file);
+            Assert.Null(g.Problem);
+            Assert.Equal("허리띠", g.Entries[GearSlot.Belt].Text);
+            Assert.Equal(2, g.Entries.Count);
+        }
+        var bad = GearFile();
+        byte[] bytes = [.. System.Text.Encoding.UTF8.GetBytes(good)];
+        bytes[Array.IndexOf(bytes, (byte)0xED)] = 0xFF; // "허"의 첫 바이트
+        File.WriteAllBytes(bad, bytes);
+        var p = Offline(gearFile: bad);
+        Assert.NotNull(p.MyGear.Problem);
+        p.RememberGear(Text("ko_magic_boots"));
+        Assert.Equal(bytes, File.ReadAllBytes(Assert.Single(p.MyGear.ProblemFiles)));
+    }
+
+    /// <summary>칸 하나만 잘못된 파일: 나머지 칸은 읽고, 쓰기 전에는 파일을 건드리지 않고, 쓸 때 원본을 남긴다. 플라스크 파일도 같다</summary>
+    [Fact]
+    public void OneBadSlotKeepsTheRest()
+    {
+        var file = GearFile();
+        var flasks = FlaskFile(file);
+        var gear = SlotFile(Slot("belt"), Slot("ring1"), "\"helmet\":{\"savedAt\":\"2026-12-16T14:48:21Z\"}");
+        // 날짜만 없는 칸은 글이 있으니 읽은 것으로 친다
+        var charms = SlotFile(Slot("charm1"), "\"charm2\":{\"text\":\"charm2-text\"}");
+        File.WriteAllText(file, gear);
+        File.WriteAllText(flasks, charms);
+        var p = Offline(gearFile: file);
+        Assert.Equal([GearSlot.Belt, GearSlot.Ring1, GearSlot.Charm1, GearSlot.Charm2], p.MyGear.Entries.Keys.Order());
+        Assert.Equal(DateTime.UnixEpoch, p.MyGear.Entries[GearSlot.Charm2].SavedAt);
+        Assert.Equal("장비 파일을 다 읽지 못함: my-gear.json — 다음에 기억할 때 이름을 바꿔 남김", p.MyGear.Problem);
+        Assert.Equal(gear, File.ReadAllText(file)); // 읽기만 해서는 바뀌지 않음
+
+        p.RememberGear(Text("ko_magic_boots"));
+        Assert.Equal([GearSlot.Boots, GearSlot.Belt, GearSlot.Ring1, GearSlot.Charm1, GearSlot.Charm2], new MyGear(file).Entries.Keys.Order());
+        Assert.Equal(gear, File.ReadAllText(p.MyGear.ProblemFiles[0]));
+        Assert.Equal(charms, File.ReadAllText(flasks));
+
+        // 플라스크 파일이 잘렸을 때도 장비 칸은 그대로고 원본이 남는다
+        File.WriteAllText(flasks, charms[..60]);
+        var q = Offline(gearFile: file);
+        Assert.Equal([GearSlot.Boots, GearSlot.Belt, GearSlot.Ring1], q.MyGear.Entries.Keys.Order());
+        q.RememberGear(Text("ko_life_flask_magic"));
+        Assert.StartsWith("my-gear-flasks.broken-", Path.GetFileName(q.MyGear.ProblemFiles[0]));
+        Assert.Equal(charms[..60], File.ReadAllText(q.MyGear.ProblemFiles[0]));
+        Assert.Equal([GearSlot.Boots, GearSlot.Belt, GearSlot.Ring1, GearSlot.LifeFlask], new MyGear(file).Entries.Keys.Order());
+    }
+
+    /// <summary>지우기도 읽지 못한 파일은 남긴다. 파일을 옮기거나 쓸 수 없으면 읽지 못한 파일을 덮어쓰지 않고 알린다</summary>
+    [Fact]
+    public void UnreadableFileSurvivesClearAndReadOnlyFolder()
+    {
+        var file = GearFile();
+        var dir = Path.GetDirectoryName(file)!;
+        File.WriteAllText(file, "깨짐");
+        Pricer p;
+        using (Hold())
+        {
+            p = Offline(gearFile: file);
+            p.RememberGear(Text("ko_magic_boots"));
+        }
+        Assert.Equal("깨짐", File.ReadAllText(file));
+        Assert.True(p.MyGear.HasUnsaved);
+        Assert.Contains("장비 파일에 쓰지 못함: my-gear.json", p.MyGear.Problem);
+        // 다시 쓸 수 있게 되면 남기고 쓴다
+        p.RememberGear(Text("ko_rare_boots_advanced"));
+        Assert.False(p.MyGear.HasUnsaved);
+        Assert.Single(new MyGear(file).Entries);
+
+        File.WriteAllText(file, "또 깨짐");
+        var q = new MyGear(file);
+        q.Clear();
+        Assert.False(File.Exists(file));
+        Assert.Equal("또 깨짐", File.ReadAllText(q.ProblemFiles[0]));
+        Assert.Equal(2, FileCount(file)); // 남긴 파일 둘은 이름이 겹치지 않음
+
+        // 윈도우는 다른 프로그램이 파일을 쥔 것, 맥은 폴더에 쓸 수 없는 것으로 흉내 낸다
+        IDisposable Hold()
+        {
+            if (OperatingSystem.IsWindows()) return new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None);
+            File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            return new Free(() => { if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute); });
+        }
+    }
+    private sealed class Free(Action run) : IDisposable { public void Dispose() => run(); }
+
+    /// <summary>켤 때 못 읽은 파일을 앱을 켜 둔 채 되살리면: 바로 다시 읽고, 다음에 기억해도 되살린 칸이 남는다. 플라스크 파일도 같다</summary>
+    [Fact]
+    public void RestoredGearFileIsMergedNotOverwritten()
+    {
+        var file = GearFile();
+        var flasks = FlaskFile(file);
+        foreach (var f in new[] { file, flasks }) File.WriteAllText(f, """{"version":1,"slots":{"belt":{"te""");
+        var p = Offline(gearFile: file);
+        Assert.Equal("장비 파일을 다 읽지 못함: my-gear.json, my-gear-flasks.json — 다음에 기억할 때 이름을 바꿔 남김", p.MyGear.Problem);
+
+        // 되살리면 기억하기 전에도 보이고 알림이 사라진다. 반지는 빈 칸인 줄 알고 1번을 덮지 않는다
+        File.WriteAllText(file, SlotFile(Slot("belt"), Slot("boots"), Slot("ring1"), Slot("ring2", "2026-12-15T00:00:00Z"), Slot("relic9")));
+        Assert.Equal([GearSlot.Boots, GearSlot.Belt, GearSlot.Ring1, GearSlot.Ring2], p.MyGear.Entries.Keys.Order());
+        Assert.Equal("장비 파일을 다 읽지 못함: my-gear-flasks.json — 다음에 기억할 때 이름을 바꿔 남김", p.MyGear.Problem);
+        Assert.Equal(GearSlot.Ring2, p.RememberGear(Text("en_ring_implicit_advanced"))?.Slot);
+        p.RememberGear(Text("ko_rare_boots_advanced"));
+        File.WriteAllText(flasks, SlotFile(Slot("charm1"), Slot("charm2"), Slot("lifeFlask")));
+        Assert.Equal(GearSlot.Charm3, p.RememberGear(Text("ko_charm_unique"))?.Slot);
+        Assert.Null(p.MyGear.Problem);
+        Assert.Equal(2, FileCount(file)); // 멀쩡한 파일은 이름을 바꿔 남기지 않음
+        var again = new MyGear(file).Entries;
+        Assert.Equal([GearSlot.Boots, GearSlot.Belt, GearSlot.Ring1, GearSlot.Ring2, GearSlot.LifeFlask, .. GearSlots.Charms], again.Keys.Order());
+        Assert.Equal("ring1-text", again[GearSlot.Ring1].Text);
+        Assert.Equal(Text("ko_rare_boots_advanced"), again[GearSlot.Boots].Text);
+        Assert.Contains("relic9-text", File.ReadAllText(file)); // 모르는 칸도 남음
+    }
+
+    /// <summary>파일에는 초까지만 적힌다. 같은 초면 파일 쪽(손으로 고친 글)이 남고, 파일이 더 오래된 것이면 앱이 기억한 것이 남는다</summary>
+    [Theory]
+    [InlineData("2026-12-16T14:48:20Z", false)]
+    [InlineData("2026-12-16T14:48:21Z", true)]
+    [InlineData("2026-12-16T14:48:22Z", true)]
+    public void SameSecondKeepsTheFile(string inFile, bool fileWins)
+    {
+        var file = GearFile();
+        var g = new MyGear(file);
+        var boots = Offline().Parse(Text("ko_magic_boots"));
+        g.Remember("앱이 기억한 글", boots, now: new DateTime(2026, 12, 16, 14, 48, 21, 700, DateTimeKind.Utc));
+        File.WriteAllText(file, SlotFile(Slot("boots", inFile)));
+        Assert.Equal(fileWins ? "boots-text" : "앱이 기억한 글", g.Entries[GearSlot.Boots].Text);
+    }
+
+    /// <summary>읽지 못한 파일의 이름을 바꾸지 못하면, 쓸 수는 있어도 덮어쓰지 않고 알린다. 남길 이름을 폴더가 차지한 것으로 흉내 낸다</summary>
+    [Fact]
+    public void UnreadableFileIsNotOverwrittenWhenItCannotBeRenamed()
+    {
+        var file = GearFile();
+        var dir = Path.GetDirectoryName(file)!;
+        File.WriteAllText(file, "깨짐");
+        var names = Enumerable.Range(-1, 30).Select(s => Path.Combine(dir, $"my-gear.broken-{DateTime.Now.AddSeconds(s).ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}.json")).ToList();
+        foreach (var n in names) Directory.CreateDirectory(n);
+        var p = Offline(gearFile: file);
+        p.RememberGear(Text("ko_magic_boots"));
+        Assert.Equal("깨짐", File.ReadAllText(file));
+        Assert.Contains("장비 파일에 쓰지 못함: my-gear.json", p.MyGear.Problem);
+        Assert.Contains(GearSlot.Boots, p.MyGear.Entries.Keys); // 켜 있는 동안은 기억함
+        // 이름을 바꿀 수 있게 되면 남기고 쓴다
+        foreach (var n in names) Directory.Delete(n);
+        p.RememberGear(Text("ko_rare_boots_advanced"));
+        Assert.False(p.MyGear.HasUnsaved);
+        Assert.Equal("깨짐", File.ReadAllText(Assert.Single(p.MyGear.ProblemFiles)));
+    }
+
+    /// <summary>깨진 파일을 남긴 뒤, 남긴 파일을 고쳐 제자리에 되돌려 놓아도 같다. 같은 칸이면 나중에 기억한 것이 남는다</summary>
+    [Fact]
+    public void KeptFilePutBackWhileRunning()
+    {
+        var file = GearFile();
+        File.WriteAllText(file, "깨짐");
+        var p = Offline(gearFile: file);
+        p.RememberGear(Text("ko_magic_boots"));
+        File.Delete(p.MyGear.ProblemFiles[0]);
+        File.WriteAllText(file, SlotFile(Slot("belt"), Slot("boots")));
+        Assert.Null(p.MyGear.Problem); // 남긴 파일이 없어졌으면 알리지 않음
+        p.RememberGear(Text("ko_rare_crossbow"), GearSlot.Weapon);
+        var again = new MyGear(file).Entries;
+        Assert.Equal([GearSlot.Weapon, GearSlot.Boots, GearSlot.Belt], again.Keys.Order());
+        Assert.Equal(("belt-text", Text("ko_magic_boots")), (again[GearSlot.Belt].Text, again[GearSlot.Boots].Text));
+        // 지우면 되살린 파일도 지운다
+        p.MyGear.Clear();
+        Assert.Empty(p.MyGear.Entries);
+        Assert.Equal(0, FileCount(file));
+    }
+
     /// <summary>무기 비교: 기억한 무기 칸마다 한 줄(1번·2번 무기 대신). 저항은 그 칸의 무기 세트만 센다. 다른 부위는 그대로.</summary>
     [Fact]
     public void WeaponCompareShowsEachRememberedSlot()

@@ -46,8 +46,16 @@ for side in (A, B):
             if isinstance(q, dict) and q.get("source") == "거래소 화폐 교환": q["listings"].sort(key=lambda l: (l["amount"], l["id"]))
 
 A["8 보낸 요청(주소·본문·차례)"], B["8 보낸 요청(주소·본문·차례)"] = requests(a), requests(b)
-A["9 저장 파일(my-gear.json)"] = {k: v["text"] for k, v in load(a / "my-gear.json")["slots"].items()}
-B["9 저장 파일(my-gear.json)"] = {k: v["text"] for k, v in load(b / "my-gear.json")["slots"].items()}
+def saved(p):
+    """기억한 칸과 글. 플라스크·호신부는 옆 파일(my-gear-flasks.json)에 있다"""
+    out = {}
+    for f in sorted(p.glob("my-gear*.json")) + sorted(p.glob("worn/*/*.json")):
+        j = load(f); rel = str(f.relative_to(p)); out[f"{rel}|version"] = j["version"]
+        out |= {f"{rel}|{k}": v["text"] for k, v in j["slots"].items()}
+    return out
+
+
+A["9 저장 파일(my-gear.json, my-gear-flasks.json)"], B["9 저장 파일(my-gear.json, my-gear-flasks.json)"] = saved(a), saved(b)
 rows, kinds = [], defaultdict(list)
 for g in sorted(A.keys() | B.keys()):
     x, y = A.get(g, {}), B.get(g, {})
@@ -65,6 +73,10 @@ for g, qs in A.items():
     for q in qs.values():
         for key in ("verdict", "source"): seen[q.get(key, "오류")] += 1
         seen["적정가 " + q.get("fair", {}).get("kind", "없음")] += 1
+# 플라스크·호신부 사례가 여러 경우를 정말 지나갔는지
+words = ["차이 없음", "수치는 같음", "읽은 수치는 같음", "수치를 견줄 수 없음", "읽지 못함", "회복량 ", "지속시간 ", "사용당 충전", "퀄리티", "그 밖의 속성", "옵션: ", "이 템만", "내 것만", "하는 일이 다름", "기억 전", "미확인이라", "이 고유의 범위", "최고 등급", "최고 1등급은"]
+got = [("\n".join(v["lines"] + v["options"])) for k, v in A.get("3b 플라스크·호신부 기억·비교", {}).items() if "lines" in v]
+lines += ["", "플라스크·호신부 비교가 지나간 경우: " + ", ".join(f"{w.strip(': ')} {sum(w in x for x in got)}" for w in words)]
 lines += ["", "조회 사례가 지나간 경우: " + ", ".join(f"{k} {v}" for k, v in sorted(seen.items(), key=lambda p: -p[1]))]
 print("\n".join(lines))
 for (g, path), xs in sorted(kinds.items()):

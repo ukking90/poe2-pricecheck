@@ -24,5 +24,7 @@ let package = Package(
             dependencies: ["PriceCore"],
             exclude: ["Fixtures"]
         ),
+        // 화면에 글이 잘리지 않는지(창은 띄우지 않고 뷰만 만든다)
+        .testTarget(name: "PoE2PriceCheckTests", dependencies: ["PoE2PriceCheck", "PriceCore"]),
     ]
 )

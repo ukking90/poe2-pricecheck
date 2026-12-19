@@ -1,0 +1,17 @@
+Item Class: Charms
+Rarity: Normal
+Superior Stone Charm
+--------
+Quality: +12% (augmented)
+Lasts 3.36 (augmented) Seconds
+Consumes 20 of 40 Charges on use
+Currently has 40 Charges
+Cannot be Stunned
+--------
+Requires: Level 8
+--------
+Item Level: 30
+--------
+Used when you become Stunned (implicit)
+--------
+Used automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters.

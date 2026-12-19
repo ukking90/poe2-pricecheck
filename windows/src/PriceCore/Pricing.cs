@@ -82,6 +82,8 @@ public sealed record PriceQuote
     public double? LearnedBelowExalted { get; init; }
     /// <summary>내 장비와 비교(로컬). 캐시에 넣지 않고 조회 때마다 새로 계산</summary>
     public GearResult? Gear { get; set; }
+    /// <summary>플라스크·호신부: 내 것과 무엇이 다른지(로컬). Gear 와 같이 조회 때마다 새로 계산</summary>
+    public FlaskResult? Flask { get; init; }
     /// <summary>"확인 필요"로 올린 까닭(UnderpriceGuard)</summary>
     public IReadOnlyList<string> CheckReasons { get; set; } = [];
     /// <summary>비슷한 매물이 없어 조건 하나를 풀어 찾은 값(비교가 덜 정확)</summary>

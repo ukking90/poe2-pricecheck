@@ -1,0 +1,22 @@
+Item Class: Charms
+Rarity: Magic
+Clinician's Sapphire Charm of the Ample
+--------
+Quality: +5% (augmented)
+Lasts 5,54 (augmented) Seconds
+Consumes 20 of 66 (augmented) Charges on use
+Currently has 66 Charges
++25% to Cold Resistance
+--------
+Requires: Level 65
+--------
+Item Level: 82
+--------
+Used when you take Cold damage from a Hit (implicit)
+--------
+32% increased Duration
+65% increased maximum Charges
+--------
+Used automatically when condition is met. Can only hold charges while in belt. Refill at Wells or by killing monsters.
+--------
+Corrupted

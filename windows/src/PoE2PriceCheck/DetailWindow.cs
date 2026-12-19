@@ -20,6 +20,7 @@ internal sealed class DetailWindow : FloatingWindow
     private string? _error;
     /// <summary>조회가 실패해도(차단 등) 보이는 내 장비 비교(로컬 계산)</summary>
     private GearResult? _localGear;
+    private FlaskResult? _localFlask;
     private bool _loading, _dirty, _moved;
     /// <summary>늦게 온 예전 조회 결과를 버리려고 조회마다 올린다</summary>
     private int _turn;
@@ -35,7 +36,7 @@ internal sealed class DetailWindow : FloatingWindow
 
     public void Open(ParsedItem item, Native.POINT near)
     {
-        (_item, _quote, _plan, _error, _localGear, _dirty, _moved) = (item, null, null, null, null, false, false);
+        (_item, _quote, _plan, _error, _localGear, _localFlask, _dirty, _moved) = (item, null, null, null, null, null, false, false);
         var (_, work, scale) = Screen(near);
         Height = Math.Min(H, work.Height / scale - 40);
         _ = Search(usePlan: false);
@@ -86,7 +87,7 @@ internal sealed class DetailWindow : FloatingWindow
         {
             if (turn != _turn) return;
             _error = e.Message;
-            if (_quote == null) _localGear = _pricer.GearResultFor(item);
+            if (_quote == null) (_localGear, _localFlask) = (_pricer.GearResultFor(item), _pricer.FlaskResultFor(item));
         }
         _loading = false;
         Render();
@@ -108,12 +109,13 @@ internal sealed class DetailWindow : FloatingWindow
             Header(), SaleView(), FairView(),
             // 무기 1번·2번을 다 보일 때는 매물 목록이 눌리지 않게 줄을 줄이고 출처 줄은 마지막에 한 번만
             .. gears.Select((g, i) => GearView(g, gears.Count > 1 ? 3 : 6, i == gears.Count - 1)),
+            (_quote?.Flask ?? _localFlask) is { } flask ? FlaskView(flask) : null,
             _plan == null ? null : FiltersView(_plan),
             new Border { Height = 1, Background = Ui.Edge },
         ]);
         var footer = Footer();
         var root = new DockPanel { LastChildFill = true };
-        // 위쪽이 길면(낮은 화면·무기 두 칸) 스크롤되게 하고 매물 목록 자리를 남긴다
+        // 위쪽이 길면(낮은 화면·무기 두 칸·옵션이 많은 고유 플라스크) 스크롤되게 하고 매물 목록 자리를 남긴다
         var head = Ui.Scroll(top);
         head.MaxHeight = Math.Max(200, Height - 170);
         DockPanel.SetDock(head, Dock.Top);
@@ -206,6 +208,16 @@ internal sealed class DetailWindow : FloatingWindow
         ]);
     }
 
+    /// <summary>플라스크·호신부(로컬): 내 것과 다른 점, 이 템 옵션의 지금 값과 최고 값, 많이 쓴 종류. 점수와 판정은 없다.
+    /// 내 것만 있는 옵션은 여기 말고는 볼 곳이 없으므로 줄 수를 막지 않는다</summary>
+    private UIElement FlaskView(FlaskResult f) => Ui.Stack(2,
+    [
+        .. f.Lines.Select((line, i) => Ui.Label(f.Missing ? $"{line} {_settings.RememberHotKey}" : line, 13, f.Missing ? Ui.Sub : Ui.Main, bold: i == 0 && !f.Missing)),
+        f.Options.Count == 0 ? null : Ui.Label("이 템의 옵션 — 지금 값과 최고 값", 12, Ui.Sub, bold: true),
+        .. f.Options.Select(o => Ui.Label(o, 13)),
+        f.Popular is { } p ? Ui.Popular(p) : null,
+    ]);
+
     private UIElement FiltersView(SearchPlan plan)
     {
         var top = new DockPanel();
@@ -282,9 +294,9 @@ internal sealed class DetailWindow : FloatingWindow
     }
 
     /// <summary>화면 시험용: 조회 없이 결과를 넣어 그린다</summary>
-    internal UIElement ViewFor(ParsedItem item, PriceQuote? q, string? error = null, GearResult? localGear = null, bool loading = false)
+    internal UIElement ViewFor(ParsedItem item, PriceQuote? q, string? error = null, GearResult? localGear = null, FlaskResult? localFlask = null)
     {
-        (_item, _quote, _plan, _error, _localGear, _loading) = (item, q, q?.Plan, error, localGear, loading);
+        (_item, _quote, _plan, _error, _localGear, _localFlask) = (item, q, q?.Plan, error, localGear, localFlask);
         return View();
     }
 }

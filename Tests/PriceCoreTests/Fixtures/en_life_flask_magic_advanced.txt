@@ -1,0 +1,19 @@
+Item Class: Life Flasks
+Rarity: Magic
+Saturated Transcendent Life Flask of the Sylvan
+--------
+Quality: +10% (augmented)
+Recovers 1,642 (augmented) Life over 4 Seconds
+Consumes 10 of 75 Charges on use
+Currently has 33 Charges
+--------
+Requires: Level 60
+--------
+Item Level: 84
+--------
+{ Prefix Modifier "Saturated" (Tier: 1) }
+78(76-80)% increased Amount Recovered
+{ Suffix Modifier "of the Sylvan" (Tier: 1) }
+Gains 0.25 Charges per Second
+--------
+Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.

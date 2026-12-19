@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace PriceCore;
 
 /// <summary>게임 클라이언트 언어. 템 텍스트 첫 줄로 알아낸다.</summary>
@@ -23,6 +25,13 @@ public sealed class ClientStrings
     public required string UnscalableValue, SuperiorPrefix, TierWord, CannotUseItem, GrantsSkill;
     /// <summary>옵션이 아닌 정보 줄(홈·재장전·호신부 슬롯·메모) — 건너뛴다</summary>
     public required string[] InfoPrefixes;
+    /// <summary>플라스크·호신부 아이템 종류(생명력·마나는 사전 분류가 둘 다 Flask 라 종류 줄로 가른다)</summary>
+    public required string LifeFlaskClass, ManaFlaskClass, CharmClass;
+    /// <summary>플라스크·호신부 속성 줄의 틀. n 회복량, s 초, u 사용당 충전, m 충전 최대치. "(augmented)"는 떼고 맞춘다.
+    /// 영어는 실제 복사 형식, 한국어는 poe2db.tw 한국어 쪽에 실린 게임 문구(실제 복사본으로 본 적 없음). "2초마다"는 영어 "every 2 Seconds"에 맞춘 추정이다.</summary>
+    public required Regex FlaskRecovery, FlaskDuration, FlaskCharges;
+    /// <summary>지금 남은 충전 줄. 쓸 때마다 바뀌므로 같은 템인지 볼 때 뺀다</summary>
+    public required string FlaskCurrent;
 
     public static readonly ClientStrings Ko = new()
     {
@@ -41,6 +50,11 @@ public sealed class ClientStrings
         UnscalableValue = " — 변경이 불가능한 값", SuperiorPrefix = "상급 ", TierWord = "등급",
         CannotUseItem = "아이템 착용 불가. 아이템 효과 미적용", GrantsSkill = "스킬 부여: ",
         InfoPrefixes = ["홈: ", "재장전 시간: ", "호신부 슬롯: ", "메모: ", "지도 등급: "],
+        LifeFlaskClass = "생명력 플라스크", ManaFlaskClass = "마나 플라스크", CharmClass = "호신부",
+        FlaskRecovery = Form(@"^(?<s>[0-9.,]+)초(?<every>마다| 동안) (?<n>[0-9.,]+) (?<kind>생명력|마나) 회복$"),
+        FlaskDuration = Form(@"^(?<s>[0-9.,]+)초 지속$"),
+        FlaskCharges = Form(@"^사용 시 충전 (?<m>[0-9.,]+) 중 (?<u>[0-9.,]+) 소모$"),
+        FlaskCurrent = "현재 충전량: ",
     };
 
     public static readonly ClientStrings En = new()
@@ -61,7 +75,14 @@ public sealed class ClientStrings
         UnscalableValue = " — Unscalable Value", SuperiorPrefix = "Superior ", TierWord = "Tier",
         CannotUseItem = "You cannot use this item. Its stats will be ignored", GrantsSkill = "Grants Skill: ",
         InfoPrefixes = ["Sockets: ", "Reload Time: ", "Charm Slots: ", "Note: ", "Map Tier: "],
+        LifeFlaskClass = "Life Flasks", ManaFlaskClass = "Mana Flasks", CharmClass = "Charms",
+        FlaskRecovery = Form(@"^Recovers (?<n>[0-9.,]+) (?<kind>Life|Mana) (?<every>over|every) (?<s>[0-9.,]+) Seconds?$"),
+        FlaskDuration = Form(@"^Lasts (?<s>[0-9.,]+) Seconds?$"),
+        FlaskCharges = Form(@"^Consumes (?<u>[0-9.,]+) of (?<m>[0-9.,]+) Charges on use$"),
+        FlaskCurrent = "Currently has ",
     };
+
+    private static Regex Form(string pattern) => new(pattern, RegexOptions.CultureInvariant);
 
     public static ClientStrings Of(Lang lang) => lang == Lang.Ko ? Ko : En;
 

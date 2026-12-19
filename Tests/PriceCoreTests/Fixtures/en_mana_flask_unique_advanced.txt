@@ -1,0 +1,19 @@
+Item Class: Mana Flasks
+Rarity: Unique
+Lavianga's Spirits
+Gargantuan Mana Flask
+--------
+Recovers 46 (augmented) Mana every 2 Seconds
+Consumes 10 of 75 Charges on use
+Currently has 0 Charges
+--------
+Requires: Level 49
+--------
+Item Level: 78
+--------
+{ Unique Modifier }
+This Flask cannot be Used but applies its Effect constantly — Unscalable Value
+{ Unique Modifier }
+75(80-70)% reduced Amount Recovered
+--------
+Right click to drink. Can only hold charges while in belt. Refill at Wells or by killing monsters.

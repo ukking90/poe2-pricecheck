@@ -26,7 +26,12 @@ Dict Item(ParsedItem i) => new()
     ["gem"] = i.GemLevel, ["tier"] = i.WaystoneTier, ["corrupted"] = i.IsCorrupted, ["unid"] = i.IsUnidentified, ["mirrored"] = i.IsMirrored,
     ["pdps"] = i.Weapon.Pdps, ["edps"] = i.Weapon.Edps, ["dps"] = i.Weapon.Dps, ["crit"] = i.Weapon.CritChance, ["ar"] = i.Armour.Armour,
     ["ev"] = i.Armour.Evasion, ["es"] = i.Armour.EnergyShield, ["spirit"] = i.Armour.Spirit, ["advanced"] = i.IsAdvancedCopy, ["display"] = i.DisplayName,
-    ["unknown"] = i.UnknownLines, ["candidates"] = i.UniqueCandidates.Select(c => c.Ref),
+    ["unknown"] = i.UnknownLines, ["candidates"] = i.UniqueCandidates.Select(c => c.Ref), ["gearSlot"] = GearSlots.Of(i)?.Id(),
+    ["flask"] = i.Flask is { } f ? new Dict
+    {
+        ["life"] = f.Life, ["mana"] = f.Mana, ["s"] = f.Seconds, ["every"] = f.Repeats, ["used"] = f.ChargesUsed, ["max"] = f.ChargesMax, ["effects"] = f.Effects,
+        ["unread"] = f.UnreadOptions, ["missing"] = f.MissingLines(i),
+    } : null,
     ["mods"] = i.Mods.Select(m => new Dict
     {
         ["text"] = m.Text, ["type"] = m.Type.Id(), ["ref"] = m.StatRef, ["id"] = m.TradeId, ["v"] = m.Value, ["lo"] = m.RollMin, ["hi"] = m.RollMax,
@@ -45,6 +50,17 @@ Dict Gear(GearResult g) => new()
     ["verdict"] = g.Verdict?.Label(), ["slot"] = g.Slot.Id(), ["score"] = g.Score, ["missing"] = g.Missing, ["line"] = g.Line, ["cap"] = g.Cap,
     ["rows"] = g.Rows.Select(r => new Dict { ["key"] = r.Key, ["label"] = r.Label, ["a"] = r.Current, ["b"] = r.Candidate, ["p"] = r.Points }),
     ["resists"] = g.Resists.Select(r => new Dict { ["label"] = r.Label, ["before"] = r.Before, ["after"] = r.After }), ["also"] = g.Also.Select(Gear),
+};
+
+Dict? Popular(FlaskPopular? p) => p == null ? null : new() { ["title"] = p.Title, ["kinds"] = p.Kinds, ["missing"] = p.Missing, ["source"] = p.Source };
+Dict Flask(FlaskResult f) => new() { ["slot"] = f.Slot.Id(), ["lines"] = f.Lines, ["missing"] = f.Missing, ["options"] = f.Options, ["popular"] = Popular(f.Popular) };
+Dict Sheet(GearSheet s) => new()
+{
+    ["source"] = s.Source, ["problem"] = s.Problem,
+    ["groups"] = s.Groups.Select(g => new Dict
+    {
+        ["title"] = g.Title, ["popular"] = Popular(g.Popular), ["rows"] = g.Rows.Select(r => new Dict { ["label"] = r.Label, ["name"] = r.Name, ["lines"] = r.Lines }),
+    }),
 };
 
 Dict? Fair(FairStatus f, PriceQuote q) => f.Estimate is { } e
@@ -67,7 +83,7 @@ Dict Quote(PriceQuote q) => new()
     }),
     ["plan"] = q.Plan == null ? null : Plan(q.Plan), ["note"] = q.Note, ["cached"] = q.FromCache, ["fair"] = Fair(q.Fair, q),
     ["sale"] = q.Sale is { } s ? new Dict { ["quick"] = s.Quick, ["fair"] = s.Fair, ["est"] = s.FromEstimate } : null, ["learnedBelow"] = q.LearnedBelowExalted,
-    ["gear"] = q.Gear == null ? null : Gear(q.Gear), ["check"] = q.CheckReasons, ["checkLine"] = q.CheckLine, ["relaxed"] = q.Relaxed, ["doubts"] = q.PriceDoubts,
+    ["gear"] = q.Gear == null ? null : Gear(q.Gear), ["flask"] = q.Flask == null ? null : Flask(q.Flask), ["check"] = q.CheckReasons, ["checkLine"] = q.CheckLine, ["relaxed"] = q.Relaxed, ["doubts"] = q.PriceDoubts,
     ["top"] = q.Top is { } top ? new Dict { ["name"] = top.Name, ["divine"] = top.Divine } : null, ["headline"] = q.Headline, ["previewSale"] = q.PreviewSale != null,
 };
 
@@ -103,7 +119,7 @@ var gearFile = Path.Combine(outDir, "my-gear.json");
 var withGear = New(new PricerConfig { ResistOffset = new Dictionary<string, double> { ["res.fire"] = -20, ["res.cold"] = 13.5 } }, gear: gearFile);
 foreach (var (n, x) in cases.GetProperty("gear").EnumerateArray().Index())
 {
-    var slot = Enum.GetValues<GearSlot>().Where(s => s.Id() == x.GetProperty("slot").GetString()).Select(s => (GearSlot?)s).FirstOrDefault();
+    var slot = GearSlots.Parse(x.GetProperty("slot").GetString());
     var text = x.GetProperty("text").GetString()!;
     bool ask = withGear.GearNeedsWeaponChoice(text) != null;
     Put("3 내 장비 기억·비교", $"remember-{n}", new Dict { ["slot"] = withGear.RememberGear(text, slot)?.Slot.Id() ?? "-", ["ask"] = ask });
@@ -111,6 +127,22 @@ foreach (var (n, x) in cases.GetProperty("gear").EnumerateArray().Index())
 Put("3 내 장비 기억·비교", "totals", withGear.GearResistTotals());
 foreach (var (id, text) in items.Where(i => !i.Id.StartsWith("stress")))
     if (withGear.GearResultFor(withGear.Parse(text)) is { } r) Put("3 내 장비 기억·비교", id, Gear(r));
+
+
+// 플라스크·호신부: 묶음마다 새 폴더에 차례로 기억한 뒤 모든 플라스크·호신부와 비교
+var flaskItems = items.Where(i => !i.Id.StartsWith("stress")).Select(i => (i.Id, Item: plain.Parse(i.Text))).Where(i => GearSlots.Of(i.Item)?.IsFlaskOrCharm() == true).ToList();
+foreach (var (n, set) in cases.GetProperty("worn").EnumerateArray().Index())
+{
+    var p = New(new PricerConfig(), gear: Path.Combine(outDir, "worn", $"{n}", "my-gear.json"));
+    foreach (var (k, x) in set.EnumerateArray().Index())
+    {
+        var text = x.GetProperty("text").GetString()!;
+        var ask = p.GearSlotChoices(text)?.Slots.Select(s => s.Id()) ?? [];
+        Put("3b 플라스크·호신부 기억·비교", $"{n}|remember-{k}", new Dict { ["ask"] = ask, ["slot"] = p.RememberGear(text, GearSlots.Parse(x.GetProperty("slot").GetString()))?.Slot.Id() ?? "-" });
+    }
+    Put("3b 플라스크·호신부 기억·비교", $"{n}|sheet", Sheet(p.GearSheet()));
+    foreach (var (id, item) in flaskItems) Put("3b 플라스크·호신부 기억·비교", $"{n}|{id}", Flask(p.FlaskResultFor(item)!));
+}
 
 // 요청 한도
 var rl = new RateLimiter();
