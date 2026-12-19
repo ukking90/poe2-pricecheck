@@ -23,19 +23,48 @@ internal static class Smoke
     private static int Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
-        // 업데이트 시험용: 그 제목의 창을 앞에 띄워 두기만 한다(--window <제목> <초>)
-        if (args is ["--window", var title, var seconds])
+        // 업데이트 시험용 가짜 게임: 그 제목의 창을 앞에 띄워 두고, 처음 몇 초 동안은 1.5초마다 Ctrl+D 를 누른다(--window <제목> <초> [<누르는 초> [random]]).
+        // random 이면 0.06~4.2초의 무작위 사이로 단축키 셋을 섞어 누르면서, 누르지 않을 때 눌린 채 남은 키가 있는지 본다.
+        // 다 누르면 log.txt 에, 끝나면 window.txt 에 적는다
+        if (args is ["--window", var title, var seconds, ..])
         {
-            var fake = new Application();
-            var w = new Window { Title = title, Width = 300, Height = 200 };
-            w.ContentRendered += async (_, _) => { w.Activate(); await Task.Delay(int.Parse(seconds) * 1000); w.Close(); };
-            return fake.Run(w);
+            var fake = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            fake.Startup += async (_, _) =>
+            {
+                var dir = Path.Combine(Path.GetTempPath(), "poe2-update-test");
+                using var game = new Game(title) { Gives = Item("ko_magic_boots") };
+                var t = System.Diagnostics.Stopwatch.StartNew();
+                await Task.Delay(500);
+                System.Windows.Clipboard.SetText("사용자가 복사해 둔 것");
+                int pushed = game.PushedBack;
+                if (args.Length > 3)
+                {
+                    int stuck = 0;
+                    bool random = args.Length > 4;
+                    while (t.ElapsedMilliseconds < int.Parse(args[3]) * 1000)
+                    {
+                        bool shift = random && Random.Shared.Next(2) == 0;
+                        if (shift) Person.Key(0xA0, true);
+                        await Person.Combo(0xA2, shift && Random.Shared.Next(2) == 0 ? 'E' : 'D');
+                        if (shift) Person.Key(0xA0, false);
+                        await Task.Delay(random ? Random.Shared.Next(60, 4200) : 1400);
+                        // 복사 키를 보내는 중이면 잠깐 눌려 있는 것이 맞다. 0.3초를 이어 눌려 있으면 남은 것이다
+                        for (int i = 0; i < 15 && Quitting.Held() != "없음"; i++) { if (i == 14) { stuck++; Quitting.LetGo(); } else await Task.Delay(20); }
+                    }
+                    File.AppendAllText(Path.Combine(dir, "log.txt"), $"[게임] 누르기 끝, 복사 {game.Copies}번, 눌린 채 남음 {stuck}번\n");
+                }
+                while (t.ElapsedMilliseconds < int.Parse(seconds) * 1000) await Task.Delay(100);
+                File.WriteAllText(Path.Combine(dir, "window.txt"), $"밀려남 {game.PushedBack - pushed}번, 앞에 있음 {game.InFront}, 클립보드 {System.Windows.Clipboard.GetText().Split('\n')[0]}");
+                fake.Shutdown();
+            };
+            return fake.Run();
         }
+        if (args is ["--quit", var way, var when, var folder]) return Quitting.Host(way, when, folder);
         Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run(); // 앱의 Main 처럼. 없으면 Updater 를 만들 수 없다
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         Directory.CreateDirectory(_out = Path.GetFullPath(args[0]));
         AppSettings.Folder = Path.Combine(Path.GetTempPath(), "poe2-smoke-" + Guid.NewGuid().ToString("N"));
-        bool onlyRegression = args.Contains("--regression");
+        bool onlyRegression = args.Contains("--regression") || args.Contains("--quitting");
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Startup += async (_, _) =>
         {
@@ -52,7 +81,8 @@ internal static class Smoke
                     GearFiles();
                     await EndToEnd();
                 }
-                await Regression.Run();
+                if (args.Contains("--quitting")) await Quitting.Run(Item("ko_magic_boots"));
+                else await Regression.Run();
             }
             catch (Exception e) { Check("예외 없음", false, e.ToString()); }
             finally { try { Directory.Delete(AppSettings.Folder, true); } catch (IOException) { } }

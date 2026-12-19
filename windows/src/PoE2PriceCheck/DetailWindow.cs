@@ -22,6 +22,10 @@ internal sealed class DetailWindow : FloatingWindow
     private GearResult? _localGear;
     private FlaskResult? _localFlask;
     private bool _loading, _dirty, _moved;
+    /// <summary>결과가 나온 뒤 읽을 시간을 준 끝</summary>
+    private DateTime _readUntil;
+    /// <summary>조회 중이거나 결과가 나온 지 1분이 안 됐는지</summary>
+    public bool InUse => _loading || DateTime.UtcNow < _readUntil;
     /// <summary>늦게 온 예전 조회 결과를 버리려고 조회마다 올린다</summary>
     private int _turn;
 
@@ -90,6 +94,7 @@ internal sealed class DetailWindow : FloatingWindow
             if (_quote == null) (_localGear, _localFlask) = (_pricer.GearResultFor(item), _pricer.FlaskResultFor(item));
         }
         _loading = false;
+        _readUntil = DateTime.UtcNow.AddMinutes(1);
         Render();
     }
 

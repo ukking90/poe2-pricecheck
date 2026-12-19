@@ -20,9 +20,11 @@ internal sealed class TrayApp : IDisposable
     private SettingsWindow? _settingsWindow;
     private GearWindow? _gearWindow;
     private bool _busy, _forget;
+    /// <summary>업데이트를 마치고 처음 켜졌으면 그 말. 트레이 아이콘의 설명과, 처음 여는 설정 창에 보인다</summary>
+    private string? _news;
 
     /// <param name="http">시험용: 저장해 둔 응답을 주는 통신</param>
-    /// <param name="updated">업데이트를 마치고 막 다시 켜졌는지</param>
+    /// <param name="updated">업데이트를 하고(실패했을 때도) 막 다시 켜졌는지</param>
     public TrayApp(Http? http = null, bool updated = false)
     {
         _pricer = new Pricer(Path.Combine(AppContext.BaseDirectory, "data"), _settings.PricerConfig,
@@ -43,12 +45,15 @@ internal sealed class TrayApp : IDisposable
         _tray.DoubleClick += (_, _) => OpenSettings();
         _updater = new Updater();
         _updater.Changed += ShowUpdate;
-        _updater.Start(() => _settings.CheckForUpdates);
+        // 저절로 한 업데이트는 창을 띄우지 않고 조용히 알린다(0.3.0 까지는 기록을 남기지 않았다)
+        if (_updater.LastSucceeded || (updated && _updater.Last == null)) _news = $"{_updater.CurrentVersion} 로 업데이트했어요";
+        ShowUpdate();
 #if UPDATE_TEST
-        UpdateTestDriver.Attach(_updater, UpdateNow);
+        UpdateTestDriver.Attach(_updater, UpdateNow, () => _settings.CheckForUpdates = false);
 #endif
-        // 업데이트를 누르고 기다리던 사용자에게 끝난 것을 보인다. 그사이 게임으로 갔으면 방해하지 않는다
-        if (updated && !GameWindow.IsActive) OpenSettings($"{_updater.CurrentVersion} 로 업데이트했어요");
+        _updater.Start(() => _settings.CheckForUpdates, () => InUse, Quit);
+        // 업데이트를 누르고 기다리던 사용자에게만 끝난 것(실패했으면 까닭)을 보인다. 그사이 게임으로 갔으면 방해하지 않는다
+        if (updated && _updater.Last?.Automatic != true && !GameWindow.IsActive) OpenSettings();
         if (_settings.IsFirstRun)
         {
             _settings.Save();
@@ -58,8 +63,18 @@ internal sealed class TrayApp : IDisposable
         }
     }
 
+    /// <summary>앱을 끄는 길은 모두 여기를 지난다. 정말 꺼질 때까지의 짧은 사이에 들어온 단축키로 일을 시작하지 않게 한다</summary>
+    private void Quit()
+    {
+        _keys.Stop();
+        Application.Current.Shutdown();
+    }
+
     public void Dispose()
     {
+        // 로그오프처럼 Quit 을 거치지 않고 꺼질 때도 지난다. 누르고 있던 복사 키를 꼭 뗀다
+        _keys.Stop();
+        _copier.FinishKeys();
         _updater.Dispose();
         _keys.Dispose();
         _preview.Close();
@@ -89,16 +104,15 @@ internal sealed class TrayApp : IDisposable
         _settingsWindow?.ShowHotKeyProblem(KeyProblem);
     }
 
-    public void OpenSettings() => OpenSettings(null);
-
-    private void OpenSettings(string? say)
+    public void OpenSettings()
     {
         if (_settingsWindow == null)
         {
             _settingsWindow = new SettingsWindow(_settings, _pricer, _updater, SettingsChanged, _keys.Suspend, UpdateNow, Forget);
             _settingsWindow.Closed += (_, _) => _settingsWindow = null;
             _settingsWindow.Show();
-            _settingsWindow.ShowHotKeyProblem(KeyProblem ?? say);
+            _settingsWindow.ShowHotKeyProblem(KeyProblem ?? _news);
+            _news = null;
         }
         if (_settingsWindow.WindowState == WindowState.Minimized) _settingsWindow.WindowState = WindowState.Normal;
         _settingsWindow.Activate();
@@ -121,19 +135,23 @@ internal sealed class TrayApp : IDisposable
     private void Forget()
     {
         _forget = true;
-        Application.Current.Shutdown();
+        Quit();
     }
 
     // 업데이트
 
-    private void UpdateNow() => _ = _updater.UpdateNow(Application.Current.Shutdown);
+    private void UpdateNow() => _ = _updater.UpdateNow(Quit);
+
+    /// <summary>지금 끄면 하던 일이 끊기는지: 복사와 조회, 맡아 둔 클립보드, 보고 있는 시세·안내·상세 창, 누르고 있는 단축키, 명령줄 검증(업데이트가 함께 끈다)</summary>
+    internal bool InUse => _busy || _keys.Holding || _copier.Clipboard.Holding || _preview.IsOpen || _detail?.InUse == true
+        || Process.GetProcessesByName("pricecheck-cli").Length > 0;
 
     /// <summary>새 버전이 있으면 트레이 아이콘에 빨간 점과 설명을 단다. 알림 창은 게임을 방해하므로 띄우지 않는다</summary>
     private void ShowUpdate()
     {
         bool has = _updater.State.HasUpdate;
         _tray.Icon = has ? _iconWithDot : _icon;
-        _tray.Text = has ? "PoE2 시세 확인 — 새 버전이 있어요" : "PoE2 시세 확인";
+        _tray.Text = has ? "PoE2 시세 확인 — 새 버전이 있어요" : _news != null ? $"PoE2 시세 확인 — {_news}" : "PoE2 시세 확인";
     }
 
     private static System.Drawing.Icon WithDot(System.Drawing.Icon icon)
@@ -194,7 +212,7 @@ internal sealed class TrayApp : IDisposable
         });
         if (!Environment.IsPrivilegedProcess) Item("관리자 권한으로 다시 시작(게임이 관리자 권한일 때)", RestartElevated);
         Line();
-        Item("종료", Application.Current.Shutdown);
+        Item("종료", Quit);
     }
 
     private IEnumerable<string> GearFiles => new[] { _pricer.MyGear.FilePath, _pricer.MyGear.FlaskFilePath }.OfType<string>();
@@ -227,7 +245,7 @@ internal sealed class TrayApp : IDisposable
         Program.ReleaseSingleInstance();
         try { Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = true, Verb = "runas" })?.Dispose(); }
         catch (Win32Exception) { Program.TakeSingleInstance(); return; } // 사용자가 허락하지 않음
-        Application.Current.Shutdown();
+        Quit();
     }
 
     // 단축키 동작

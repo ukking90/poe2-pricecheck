@@ -24,6 +24,7 @@ internal sealed class PreviewPanel
     private bool _noticeOnly;
 
     public event Action<ParsedItem>? Clicked;
+    public bool IsOpen => _window != null;
 
     public PreviewPanel() => _watch.Tick += (_, _) => Watch();
 

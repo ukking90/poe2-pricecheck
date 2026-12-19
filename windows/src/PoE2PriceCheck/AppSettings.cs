@@ -30,7 +30,7 @@ public sealed class AppSettings
     /// <summary>위 값 - 넣을 때 기억한 장비 합계 = 장비 밖 저항(패시브·액트 감소 등)</summary>
     public Dictionary<string, double> ResistOffset { get; set; } = [];
 
-    /// <summary>새 버전이 나왔는지 GitHub 에 물어볼지(켤 때와 하루 한 번)</summary>
+    /// <summary>새 버전이 나왔는지 GitHub 에 물어볼지(켤 때와 하루 한 번). 켤 때 있으면 저절로 업데이트한다</summary>
     public bool CheckForUpdates { get; set; } = true;
 
     [JsonIgnore]
@@ -73,7 +73,7 @@ public sealed class AppSettings
     {
         try
         {
-            foreach (var name in new[] { "settings.json", "my-gear.json", "my-gear-flasks.json", "poesessid.dat", "fair-weights.json", "fair-live.json", "fair-live.lock", "trade-wait.json" })
+            foreach (var name in new[] { "settings.json", "my-gear.json", "my-gear-flasks.json", "poesessid.dat", "fair-weights.json", "fair-live.json", "fair-live.lock", "trade-wait.json", "update-tried.txt" })
                 File.Delete(Path.Combine(Folder, name));
             // 읽지 못해 이름을 바꿔 남겨 둔 장비 파일(MyGear)
             foreach (var kept in Directory.Exists(Folder) ? Directory.GetFiles(Folder, "my-gear*.broken-*.json") : []) File.Delete(kept);

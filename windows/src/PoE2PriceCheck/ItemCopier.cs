@@ -18,6 +18,11 @@ internal sealed class ItemCopier(HotKeyCenter keys) : IDisposable
 
     public ClipboardKeeper Clipboard { get; } = new();
     public void Dispose() => Clipboard.Dispose();
+    /// <summary>지금 보내고 있는 복사 키</summary>
+    private CopyKeys? _sending;
+
+    /// <summary>앱이 꺼질 때: 복사 키를 누르고 있었으면 떼고, 사용자가 쥔 상태로 돌려놓는다. 이 뒤로는 새로 보내지 않는다(keys.Stop 뒤에 부른다)</summary>
+    public void FinishKeys() => _sending?.Finish();
 
     public async Task<string> Copy(HotKeyPress press, bool advanced)
     {
@@ -31,7 +36,11 @@ internal sealed class ItemCopier(HotKeyCenter keys) : IDisposable
                 throw new CopyException(Failure.WindowChanged);
             }
             Clipboard.Expect();
-            await CopyKeys.Send(keys.Window, advanced);
+            using (_sending = new CopyKeys(keys.Window))
+            {
+                try { await _sending.Send(advanced); }
+                finally { _sending = null; }
+            }
         }
         return await Clipboard.WaitForCopy() ?? throw new CopyException(GameWindow.BlocksOurKeys() ? Failure.GameIsElevated : Failure.NothingCopied);
     }

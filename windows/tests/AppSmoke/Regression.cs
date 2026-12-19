@@ -35,6 +35,8 @@ internal static class Regression
         await ClipboardHeldByOthers(ui);
         await Attachments();
         await QuittingWhileClipboardIsStuck();
+        await InUse();
+        await Quitting.Run(Item("ko_magic_boots"));
         await SwitchingWindow(ui);
         CopyKeyAsHotKey();
     }
@@ -302,6 +304,61 @@ internal static class Regression
         Check("[끄기] 그 프로그램의 내용은 그대로", Clip() == "늦게 내주는 글자", Clip());
     }
 
+    /// <summary>저절로 업데이트하느라 앱을 꺼도 되는 때인지: 하던 일이 끝날 때까지 기다린다</summary>
+    private static async Task InUse()
+    {
+        using var app = new TrayApp(new Http(new Stub()));
+        using var game = new Game("Path of Exile 2") { Gives = Item("ko_magic_boots") };
+        await Task.Delay(300);
+        Clipboard.SetText("사용자가 복사해 둔 것");
+        Check("[저절로] 아무것도 안 할 때는 꺼도 됨", !app.InUse);
+
+        // 누른 때부터 시세가 닫힐 때까지 한 번도 "꺼도 됨"이 아니다
+        Stub.Delay = 1200;
+        Person.Key(Ctrl, true);
+        Person.Key(D, true);
+        await Task.Delay(60);
+        int gaps = 0;
+        var seen = "";
+        for (var t = System.Diagnostics.Stopwatch.StartNew(); t.ElapsedMilliseconds < 20000 && !seen.Contains("클릭 = 상세보기"); await Task.Delay(10))
+        {
+            if (t.ElapsedMilliseconds > 100) Person.Key(D, false);
+            if (!app.InUse) gaps++;
+            seen = Texts();
+        }
+        for (int i = 0; i < 50; i++) { if (!app.InUse) gaps++; await Task.Delay(10); } // 결과를 보는 동안
+        Person.Key(Ctrl, false);
+        Check("[저절로] 복사·조회하고 시세가 떠 있는 동안은 끄지 않음", gaps == 0 && seen.Contains("클릭 = 상세보기"), $"틈 {gaps}번, {seen.Split(" | ")[0]}");
+        await Person.Tap(0x1B);
+        await Task.Delay(300);
+        Check("[저절로] 시세를 닫으면 꺼도 됨", !app.InUse && Clip() == "사용자가 복사해 둔 것", Clip().Split('\n')[0]);
+
+        // 상세 창: 조회 중과, 결과를 읽을 시간
+        Person.Key(Ctrl, true);
+        Person.Key(Shift, true);
+        await Person.Tap(D);
+        Person.Key(Shift, false);
+        Person.Key(Ctrl, false);
+        gaps = 0;
+        for (var t = System.Diagnostics.Stopwatch.StartNew(); t.ElapsedMilliseconds < 4500; await Task.Delay(10)) if (!app.InUse) gaps++;
+        var window = Application.Current.Windows.OfType<DetailWindow>().FirstOrDefault();
+        Check("[저절로] 상세 창은 조회 중에도, 결과가 막 나온 뒤에도 끄지 않음", gaps == 0 && window != null, $"틈 {gaps}번");
+        window?.Close();
+        await Task.Delay(100);
+        Check("[저절로] 상세 창을 닫으면 꺼도 됨", !app.InUse);
+        Stub.Delay = 0;
+
+        // 게임이 늦게 복사하는 동안 맡아 둔 클립보드를 돌려줄 때까지
+        game.Delay = 2500;
+        await Person.Combo(Ctrl, D);
+        await Task.Delay(800);
+        await Person.Tap(0x1B); // 안내를 닫아도
+        await Task.Delay(150);
+        bool holding = app.InUse && Texts().Length == 0;
+        await Task.Delay(2500);
+        Check("[저절로] 늦은 복사를 되돌릴 때까지 끄지 않음", holding && !app.InUse && Clip() == "사용자가 복사해 둔 것", $"{holding} {app.InUse} {Clip().Split('\n')[0]}");
+    }
+
     /// <summary>0.2.1 의 3번: 앱 화면 일이 쉬지 않고 밀려도, 복사하는 사이 뗀 키가 눌린 채 남지 않는다</summary>
     private static async Task LettingGoWhileBusy()
     {
@@ -459,6 +516,9 @@ internal sealed class Game : IDisposable
     public string? Gives;
     public int Delay;
     public Action? AfterCopy;
+    /// <summary>앞에서 밀려난 횟수</summary>
+    public int PushedBack { get; private set; }
+    public bool InFront => _window.IsActive;
 
     public Game(string title)
     {
@@ -476,6 +536,7 @@ internal sealed class Game : IDisposable
             Clipboard.SetText(text);
             AfterCopy?.Invoke();
         };
+        _window.Deactivated += (_, _) => PushedBack++;
         _window.Show();
         Front();
     }

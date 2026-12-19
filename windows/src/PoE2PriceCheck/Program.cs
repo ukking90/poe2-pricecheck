@@ -15,7 +15,7 @@ internal static class Program
     {
         bool updated = false;
         // 설치·업데이트·제거 때 Velopack 이 이 앱을 잠깐 부르는 일을 먼저 처리한다(그때는 여기서 끝난다).
-        // 받아 둔 새 버전을 켤 때 저절로 적용하지 않는다: 적용은 사용자가 누를 때만
+        // 받아 둔 새 버전을 Velopack 이 여기서 바로 적용하게 두지 않는다: 켤 때 저절로 하는 일은 Updater 가 해시를 보고, 실패하면 되풀이하지 않게 한다
         VelopackApp.Build().SetAutoApplyOnStartup(false)
             .OnBeforeUninstallFastCallback(_ => CookieStore.Delete()) // 제거하면 로그인 값은 남기지 않는다
             .OnRestarted(_ => updated = true)

@@ -47,7 +47,7 @@ internal sealed class HotKeyCenter : IDisposable
     private readonly Native.WinEventProc _onForeground; // 부르는 동안 가비지로 치워지지 않게 잡아 둔다
     private readonly IntPtr[] _hooks;
     private IReadOnlyList<(HotKey Key, Action<HotKeyPress> Run)> _keys = [];
-    private bool _registered, _suspended;
+    private bool _registered, _suspended, _stopped;
     /// <summary>눌린 채로 있는 단축키 글자 키. 뗄 때까지 같은 키는 다시 받지 않는다(길게 눌러 생기는 반복 무시)</summary>
     private uint _held;
     /// <summary>복사 키를 보내는 동안의 단축키 글자 키</summary>
@@ -59,6 +59,8 @@ internal sealed class HotKeyCenter : IDisposable
     /// <summary>등록하지 못한 단축키(다른 프로그램이 이미 쓰는 등). 비면 문제 없음</summary>
     public IReadOnlyList<HotKey> Failed { get; private set; } = [];
     public bool OnlyInGame { get; private set; } = true;
+    /// <summary>단축키 글자 키를 아직 누르고 있는지</summary>
+    public bool Holding => _held != 0;
     /// <summary>키 입력 기록을 받는 창</summary>
     public HwndSource Window => _window;
 
@@ -82,9 +84,12 @@ internal sealed class HotKeyCenter : IDisposable
     /// <summary>설정 창에서 새 단축키를 누르는 동안 잠깐 멈춘다</summary>
     public void Suspend(bool on) { _suspended = on; Refresh(); }
 
-    /// <summary>단축키를 누른 그 창이 그대로 앞에 있고, 게임에서만 쓰기로 했으면 그 창이 게임인지</summary>
+    /// <summary>앱을 끄기로 했을 때: 더는 단축키를 받지 않고, 막 받은 것도 복사 키를 보내지 않게 한다. 화면이 멈춘 사이 눌려 쌓여 있던 것도 무시한다</summary>
+    public void Stop() { _stopped = true; Refresh(); }
+
+    /// <summary>단축키를 누른 그 창이 그대로 앞에 있고, 게임에서만 쓰기로 했으면 그 창이 게임인지(끄기로 했으면 늘 아니다)</summary>
     public bool StillThere(HotKeyPress press) =>
-        press.Window != IntPtr.Zero && Native.GetForegroundWindow() == press.Window && (!OnlyInGame || GameWindow.IsActive);
+        !_stopped && press.Window != IntPtr.Zero && Native.GetForegroundWindow() == press.Window && (!OnlyInGame || GameWindow.IsActive);
 
     /// <summary>복사 키를 보내느라 Shift·Alt 상태가 잠깐 달라지는 동안, 사용자가 쥐고 있는 글자 키(길게 누르기·다시 누르기)가
     /// 다른 조합으로 게임에 새지 않게 그 글자 키의 Ctrl·Alt 조합을 모두 받아 버린다. 풀면 원래대로.</summary>
@@ -114,7 +119,7 @@ internal sealed class HotKeyCenter : IDisposable
 
     private void Refresh()
     {
-        bool want = !_suspended && (!OnlyInGame || GameWindow.IsActive);
+        bool want = !_stopped && !_suspended && (!OnlyInGame || GameWindow.IsActive);
         if (want && !_registered) Register();
         else if (!want && _registered) Unregister();
     }
@@ -136,7 +141,7 @@ internal sealed class HotKeyCenter : IDisposable
         if (msg != Native.WM_HOTKEY) return IntPtr.Zero;
         handled = true;
         int i = (int)w - 1;
-        if (i < 0 || i >= _keys.Count || _held == _keys[i].Key.Vk) return IntPtr.Zero;
+        if (_stopped || i < 0 || i >= _keys.Count || _held == _keys[i].Key.Vk) return IntPtr.Zero;
         _held = _keys[i].Key.Vk;
         _heldWatch.Start();
         Guard();

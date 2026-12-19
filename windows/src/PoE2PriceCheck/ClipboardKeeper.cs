@@ -143,6 +143,9 @@ internal sealed class ClipboardKeeper : IDisposable
     /// <summary>새 복사가 시작되면 올려서, 뒤에서 하던 되돌리기·지켜보기를 그만두게 한다</summary>
     private int _turn;
 
+    /// <summary>사용자의 클립보드를 맡아 두고 아직 돌려주지 않았는지</summary>
+    public bool Holding => _owed != null;
+
     /// <summary>되돌리지 못하고 포기했을 때(까닭 문구)</summary>
     public event Action<string>? Lost;
 

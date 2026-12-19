@@ -61,7 +61,7 @@ internal sealed class SettingsWindow : Window
         _cookieSave = Button("저장", SaveCookie);
         _cookieDelete = Button("지우기", DeleteCookie);
         _cookie.PasswordChanged += (_, _) => RefreshCookie();
-        _checkUpdates = new CheckBox { Content = "새 버전이 나왔는지 확인하기(켤 때와 하루 한 번)", IsChecked = _s.CheckForUpdates };
+        _checkUpdates = new CheckBox { Content = "켤 때 새 버전이 있으면 저절로 업데이트하기(켜 둔 동안에는 하루 한 번 확인만)", IsChecked = _s.CheckForUpdates };
         _checkUpdates.Click += (_, _) => { _s.CheckForUpdates = _checkUpdates.IsChecked == true; Commit(); };
         _checkNow = Button("지금 확인", () => _ = _updater.Check());
         _updateNow = Button("업데이트", updateNow);

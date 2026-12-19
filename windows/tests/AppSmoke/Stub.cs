@@ -8,11 +8,14 @@ internal sealed class Stub : HttpMessageHandler
     private static readonly string Dir = Path.Combine(AppContext.BaseDirectory, "Fixtures");
     private static readonly JsonElement Saved = JsonDocument.Parse(File.ReadAllText(Path.Combine(Dir, "responses.json"))).RootElement;
 
+    /// <summary>답을 늦추는 시간(ms)</summary>
+    public static int Delay;
     /// <summary>마지막 검색 본문</summary>
     public static string LastSearch { get; private set; } = "";
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken c)
     {
+        if (Delay > 0) await Task.Delay(Delay, c);
         var path = Uri.UnescapeDataString(r.RequestUri!.AbsolutePath);
         var body = r.Content == null ? "" : await r.Content.ReadAsStringAsync(c);
         if (path.Contains("/search/")) LastSearch = body;

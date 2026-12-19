@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <!-- 새 버전을 올리고 받아 오는 GitHub 저장소. 주소는 여기 한 곳에서만 바꾼다(앱과 release.sh·upload.sh 가 이 값을 읽는다).
          주소에 __ 가 들어 있으면 아직 정하지 않은 것으로 보고, 앱은 업데이트를 확인하지 않고 upload.sh 는 멈춘다 -->
     <UpdateRepository Condition="'$(UpdateRepository)' == ''">https://github.com/ukking90/poe2-pricecheck</UpdateRepository>

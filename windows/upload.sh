@@ -1,7 +1,7 @@
 #!/bin/bash
 # release.sh 가 모아 둔 파일(windows/dist/upload)을 GitHub 릴리스로 올린다. 기본은 무엇을 할지 보여 주기만 한다.
 # 사용: windows/upload.sh                   보여 주기만
-#       windows/upload.sh --really-upload   초안(draft)으로 올린다. GitHub 에서 확인하고 Publish 를 눌러야 앱들이 새 버전을 본다
+#       windows/upload.sh --really-upload   초안(draft)으로 올린다. GitHub 에서 확인하고 Publish 를 눌러야 앱들이 새 버전을 본다(0.3.1 이상은 켤 때 저절로 깔린다)
 # GitHub 로그인은 gh 명령(gh auth login)의 것을 쓴다. 이 저장소와 앱에는 토큰을 두지 않는다.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); up="$here/dist/upload"

@@ -36,15 +36,23 @@ install() { # 처음부터 깨끗하게 $1 버전 설치하고 켠다
   echo '{"slots":{"boots":{"savedAt":"2026-12-16T14:48:21Z","text":"내 장비"}},"version":1}' > "$data/my-gear.json"; echo 잠긴값 > "$data/poesessid.dat"
   cp "$work/$1/upload/PoE2PriceCheck-win-Setup.exe" "$c/t/setup.exe"; wine 'C:\t\setup.exe' --silent; start "$exe"; }
 start() { "$WINE" "$1" >/dev/null 2>&1 & for _ in $(seq 60); do sleep 0.3; grep -q 켜짐 "$log" 2>/dev/null && break; done; }
+wait_log() { for _ in $(seq ${2:-100}); do sleep 0.3; grep -qF -- "$1" "$log" && return; done; } # 로그에 그 말이 나올 때까지(거의 ${2:-100}×0.3초)
+stop() { "${WINE}server" -k 2>/dev/null; sleep 0.5; }
+ons() { grep -c 켜짐 "$log"; }
+# 0.2.0 을 깔고 끈 다음, 그 뒤에 일어날 일을 정해 놓고($1) 새로 켠다
+fresh() { set_ "mode=ok&show=0.2.0"; install 0.2.0; stop; rm -f "$log" "$tmp/poe2-update-test/window.txt"; set_ "$1"; requests > /dev/null; start "$exe"; }
 kept() { check "$1" "$(cd "$data" && cat settings.json my-gear.json poesessid.dat | shasum)" "$before"; }
 
 echo "== 설치와 확인"; set_ "mode=ok&show=0.2.0"; install 0.2.0
 before=$(cd "$data" && cat settings.json my-gear.json poesessid.dat | shasum)
 check "시작 메뉴 바로 가기" "$([[ -f "$menu" ]] && echo 있음)" 있음
 has "설치된 버전으로 켜짐" "$(cat "$log")" "[0.2.0] 켜짐 Idle"
-for _ in $(seq 60); do sleep 0.3; grep -q 'Checking' "$log" && break; done; sleep 2
-has "켠 지 10초 뒤 저절로 확인, 새 버전 없음" "$(tail -1 "$log")" "[0.2.0] Idle"
-set_ show=0.2.1; requests > /dev/null
+wait_log Checking 20; sleep 2
+has "켜자마자 확인, 최신이면 그대로" "$(tail -1 "$log")" "[0.2.0] Idle"
+check "최신이면 받지도 다시 켜지도 않음" "$(requests | head -1 | grep -c nupkg) $(ons)" "0 1"
+
+echo "== 켜 둔 동안의 확인: 알리기만"
+set_ show=0.2.1
 has "새 버전을 알아봄" "$(say check Available)" "Available 0.2.1"
 sleep 4; check "저절로 받지 않음" "$(requests | head -1 | grep -c nupkg)" 0
 check "저절로 바꾸지 않음(받아 둔 묶음)" "$(ls "$root/packages" | grep -c 0.2.1)" 0
@@ -63,14 +71,15 @@ check "앱은 그대로 켜져 있음(0.2.0)" "$(running) $(tail -1 "$log" | cut
 cp "$work/0.2.1/upload/PoE2PriceCheck-0.2.1-full.nupkg" "$root/packages/"; printf 'X' | dd of="$root/packages/PoE2PriceCheck-0.2.1-full.nupkg" bs=1 seek=5000000 conv=notrunc 2>/dev/null
 has "받아 둔 파일이 바뀌었으면 거절" "$(say update '깨졌거나' 200)" "적용하지 않았어요"
 
-echo "== 업데이트"
+echo "== 눌러서 업데이트"
 set_ mode=ok; requests > /dev/null; out=$(say update '[0.2.1] 켜짐' 200)
 has "누르면 받고 다시 켜짐" "$out" "[0.2.1] 켜짐 Idle"
 r=$(requests); check "새 버전 하나만 받음" "$(head -1 <<<"$r" | tr ' ' '\n' | grep nupkg)" "PoE2PriceCheck-0.2.1-full.nupkg"; has "토큰을 보내지 않음" "$r" "토큰: 없음"
 sleep 3; check "하나만 떠 있음" "$(running)" 1; kept "설정·내 장비·로그인 값 그대로"
+has "누른 사람에게는 설정 창으로 끝난 것을 보임" "$(tail -5 "$log")" "창 [PoE2 시세 확인 설정]"
 has "윈도우 앱 목록의 버전" "$("$WINE" reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\PoE2PriceCheck' /v DisplayVersion 2>/dev/null)" 0.2.1
 
-echo "== 게임 중"
+echo "== 게임 중에 누르기"
 set_ show=0.2.2; rm -rf "$c/t/window"; cp -R "$work/smoke" "$c/t/window"
 say check 'Available 0.2.2' >/dev/null
 "$WINE" 'C:\t\window\AppSmoke.exe' --window "Path of Exile 2" 60 >/dev/null 2>&1 & sleep 6
@@ -78,15 +87,90 @@ has "받는 동안 게임이 앞에 있으면 적용하지 않고 기다림" "$(
 sleep 5; check "게임 중에 꺼지지 않음" "$(running) $(tail -1 "$log" | cut -d']' -f1)" "1 [0.2.1"
 has "다시 누르면 적용" "$(say update '[0.2.2] 켜짐' 200)" "[0.2.2] 켜짐"; kept "설정·내 장비·로그인 값 그대로(0.2.2)"
 
-echo "== 여러 버전 건너뛰기, 덮어 설치, 휴대용"
-set_ show=0.2.2; install 0.2.0; say check 'Available 0.2.2' >/dev/null; requests >/dev/null
-has "0.2.0 → 0.2.2" "$(say update '[0.2.2] 켜짐' 200)" "[0.2.2] 켜짐"
-install 0.2.0; cp "$work/0.2.1/upload/PoE2PriceCheck-win-Setup.exe" "$c/t/setup.exe"; wine 'C:\t\setup.exe' --silent; sleep 1
+echo "== 켤 때 저절로"
+fresh show=0.2.2; wait_log '[0.2.2] 켜짐' 300; sleep 4
+has "누르지 않아도 여러 버전을 건너 새 버전으로(0.2.0 → 0.2.2)" "$(cat "$log")" "[0.2.2] 켜짐"
+check "명령 없이, 하나만 떠 있음" "$(grep -c 명령 "$log") $(running)" "0 1"; kept "설정·내 장비·로그인 값 그대로(저절로)"
+check "창을 열지 않음" "$(grep '창 \[' "$log")" ""
+check "화면이 멈춘 적 없음" "$(grep '화면 멈춤' "$log")" ""
+r=$(requests); check "새 버전 하나만 받음(저절로)" "$(head -1 <<<"$r" | tr ' ' '\n' | grep nupkg)" "PoE2PriceCheck-0.2.2-full.nupkg"; has "토큰을 보내지 않음(저절로)" "$r" "토큰: 없음"
+check "기록이 남지 않음" "$(ls "$data" | tr '\n' ' ')" "my-gear.json poesessid.dat settings.json "
+
+# 게임이 앞에 있어도 하고, 게임은 앞에서 밀려나지 않는다
+set_ "mode=ok&show=0.2.0"; install 0.2.0; stop; rm -f "$log" "$tmp/poe2-update-test/window.txt"; set_ show=0.2.1
+"$WINE" 'C:\t\window\AppSmoke.exe' --window "Path of Exile 2" 40 >/dev/null 2>&1 & sleep 6
+start "$exe"; wait_log '[0.2.1] 켜짐' 100; has "게임이 앞에 있어도 저절로" "$(cat "$log")" "[0.2.1] 켜짐"
+for _ in $(seq 150); do [[ -f "$tmp/poe2-update-test/window.txt" ]] && break; sleep 0.3; done
+check "그동안 게임은 앞에 그대로" "$(cat "$tmp/poe2-update-test/window.txt")" "밀려남 0번, 앞에 있음 True, 클립보드 사용자가 복사해 둔 것"
+
+# 게임에서 시세를 보는 중이면 끝난 다음에: 12초 동안 계속 누른다
+set_ "mode=ok&show=0.2.0"; install 0.2.0; stop; rm -f "$log" "$tmp/poe2-update-test/window.txt"; set_ show=0.2.1
+"$WINE" 'C:\t\window\AppSmoke.exe' --window "Path of Exile 2" 45 18 >/dev/null 2>&1 & sleep 3
+start "$exe"; wait_log '[0.2.1] 켜짐' 150; out=$(grep -E '누르기 끝|켜짐|Ready' "$log" | sed -E 's/ (Idle|0%).*//; s/, 복사.*//' | uniq | tr '\n' '|')
+check "받아 두고 기다렸다가 다 본 뒤에 적용" "$out" "[0.2.0] 켜짐|[0.2.0] Ready 0.2.1|[게임] 누르기 끝|[0.2.1] 켜짐|"
+for _ in $(seq 150); do [[ -f "$tmp/poe2-update-test/window.txt" ]] && break; sleep 0.3; done
+check "복사해 둔 것도 그대로" "$(cat "$tmp/poe2-update-test/window.txt")" "밀려남 0번, 앞에 있음 True, 클립보드 사용자가 복사해 둔 것"
+
+# 꺼지는 순간까지 쉬지 않고 무작위로 눌러도 키가 눌린 채 남지 않는다(PRESSES 번 되풀이)
+during=0; stuck=0; done_=0
+for _ in $(seq ${PRESSES:-3}); do
+  set_ "mode=ok&show=0.2.0"; install 0.2.0; stop; rm -f "$log"; set_ show=0.2.1
+  "$WINE" 'C:\t\window\AppSmoke.exe' --window "Path of Exile 2" 32 30 random >/dev/null 2>&1 & sleep 2
+  start "$exe"; wait_log '누르기 끝' 150; wait_log '[0.2.1] 켜짐' 60
+  sed -n '1,/누르기 끝/p' "$log" | grep -qF '[0.2.1] 켜짐' && during=$((during + 1))
+  grep -qF '[0.2.1] 켜짐' "$log" && done_=$((done_ + 1)); grep -q '눌린 채 남음 0번' "$log" || stuck=$((stuck + 1))
+done
+echo "   (누르는 사이에 업데이트된 것 ${during}번)"; check "쉬지 않고 눌러도 모두 업데이트되고, 눌린 채 남는 키 없음" "$done_ $stuck" "${PRESSES:-3} 0"
+
+# 기다리는 사이 설정에서 끄면 적용하지 않고 누르기를 기다린다
+set_ "mode=ok&show=0.2.0"; install 0.2.0; stop; rm -f "$log"; set_ show=0.2.1
+"$WINE" 'C:\t\window\AppSmoke.exe' --window "Path of Exile 2" 22 18 >/dev/null 2>&1 & sleep 3
+start "$exe"; wait_log 'Ready 0.2.1' 60; say off off 10 > /dev/null; wait_log '누르기 끝' 100; sleep 12
+check "그사이 설정에서 끄면 하지 않음" "$(ons) $(running) $(grep -F '[0.2.0] Ready' "$log" | wc -l | tr -d ' ')" "1 1 1"
+has "그때 누르면 적용" "$(say update '[0.2.1] 켜짐' 200)" "[0.2.1] 켜짐"
+
+echo "== 켤 때 저절로 하다 잘못됨: 지금 버전으로 켜져 있고 까닭만 남는다"
+bad() { # $1 이름, $2 상황, $3 까닭, $4 기다릴 횟수
+  fresh "show=0.2.1&mode=$2"; wait_log "$3" ${4:-100}; sleep 2
+  has "$1" "$(tail -1 "$log")" "$3"; check "  그대로 켜져 있음, 창 없음" "$(ons) $(running) $(grep -c '창 \[' "$log") $(grep -c '화면 멈춤' "$log")" "1 1 0 0"; }
+bad "네트워크 끊김" down "연결하지 못했어요"
+bad "답이 없음(30초)" slow "연결하지 못했어요" 150
+bad "호출 한도" limit "GitHub 호출 한도에 걸렸어요"
+bad "해시 없는 릴리스" nohash "SHA-256 이 없어"
+bad "받다 끊김" cut "Available 0.2.1 0% 업데이트하지 못했어요"
+bad "해시가 다른 파일" corrupt "받은 파일이 깨졌거나 바뀌어 적용하지 않았어요"
+set_ mode=ok; stop; rm -f "$log"; start "$exe"; wait_log '[0.2.1] 켜짐' 200; has "받다 실패한 것은 다음에 켤 때 다시 해서 됨" "$(cat "$log")" "[0.2.1] 켜짐"; kept "설정·내 장비·로그인 값 그대로(실패 뒤)"
+
+echo "== 적용이 실패하면 되풀이하지 않음"
+fresh "show=0.2.1&mode=badzip"; wait_log '지난번에 적용하지 못했어요' 200; sleep 15
+check "한 번 받아 해 보고, 지금 버전으로 다시 켜져 기다림" "$(ons) $(running) $(requests | head -1 | tr ' ' '\n' | grep -c nupkg)" "2 1 1"
+has "누르기를 기다림" "$(tail -1 "$log")" "Available 0.2.1 0% 새 버전 0.2.1 을 지난번에 적용하지 못했어요"
+check "창을 열지 않음(실패)" "$(grep '창 \[' "$log")" ""
+for _ in 1 2; do stop; rm -f "$log"; requests > /dev/null; start "$exe"; wait_log '지난번에 적용하지 못했어요. ' 50; sleep 4
+check "다시 켜도 저절로 하지 않음" "$(ons) $(requests | head -1 | grep -c nupkg) $(tail -1 "$log" | cut -d' ' -f2)" "1 0 Available"; done
+stop; rm -f "$log"; set_ mode=ok; start "$exe"; wait_log '지난번에 적용하지 못했어요. ' 50
+has "누르면 다시 해 봄(이번에는 됨)" "$(say update '[0.2.1] 켜짐' 200)" "[0.2.1] 켜짐"; kept "설정·내 장비·로그인 값 그대로(적용 실패 뒤)"
+fresh "show=0.2.1&mode=mislabel"; wait_log '[0.2.1] Available 0.2.9' 300; sleep 15
+check "적용은 됐는데 그 버전이 아니어도 한 번만" "$(ons) $(running) $(tail -1 "$log")" "2 1 [0.2.1] Available 0.2.9 0% 새 버전 0.2.9 을 지난번에 적용하지 못했어요. 업데이트를 눌러 다시 해 보세요"
+set_ "mode=ok&show=0.2.2"; stop; rm -f "$log"; start "$exe"; wait_log '[0.2.2] 켜짐' 200; has "그 뒤에 나온 다른 버전은 저절로" "$(cat "$log")" "[0.2.2] 켜짐"
+set_ "mode=ok&show=0.2.0"; install 0.2.0; stop; mkdir "$data/update-tried.txt"; rm -f "$log"; set_ show=0.2.1; start "$exe"; wait_log '설정 폴더에 쓸 수 없어' 200; sleep 5
+check "기록을 남길 수 없으면 저절로 하지 않음" "$(ons) $(tail -1 "$log")" "1 [0.2.0] Available 0.2.1 0% 업데이트하지 못했어요 — 설정 폴더에 쓸 수 없어 저절로 적용하지 않았어요. 업데이트를 눌러 주세요"; rm -rf "$data/update-tried.txt"
+
+echo "== 설정에서 끔"
+set_ "mode=ok&show=0.2.0"; install 0.2.0; stop; sed -i.bak 's/"checkForUpdates": true/"checkForUpdates": false/' "$data/settings.json"; rm -f "$data/settings.json.bak" "$log"; set_ show=0.2.1; requests > /dev/null; start "$exe"; sleep 12
+check "묻지도 업데이트하지도 않음" "$(requests | head -1) $(ons) $(tail -1 "$log")" " 1 [0.2.0] 켜짐 Idle "
+
+echo "== 덮어 설치, 휴대용"
+set_ show=0.2.0; install 0.2.0; cp "$work/0.2.1/upload/PoE2PriceCheck-win-Setup.exe" "$c/t/setup.exe"; wine 'C:\t\setup.exe' --silent; sleep 1
 check "켜 둔 채 새 설치 파일로 덮어 설치: 앞 버전은 꺼짐" "$(running)" 0; kept "설정 그대로(덮어 설치)"
 rm -f "$log"; start "$exe"; has "덮어 설치한 버전으로 켜짐" "$(cat "$log")" "[0.2.1] 켜짐"
-"${WINE}server" -k; rm -rf "$c/t/portable" "$log"; mkdir -p "$c/t/portable"; unzip -q "$work/0.2.1/upload/PoE2PriceCheck-win-Portable.zip" -d "$c/t/portable"
-start 'C:\t\portable\current\PoE2PriceCheck.exe'; say check 'Available 0.2.2' >/dev/null
-has "설치하지 않는 zip 도 업데이트됨" "$(say update '[0.2.2] 켜짐' 200)" "[0.2.2] 켜짐"; "${WINE}server" -k
+stop; rm -rf "$c/t/portable" "$log"; mkdir -p "$c/t/portable"; unzip -q "$work/0.2.1/upload/PoE2PriceCheck-win-Portable.zip" -d "$c/t/portable"; set_ show=0.2.2
+start 'C:\t\portable\current\PoE2PriceCheck.exe'; wait_log '[0.2.2] 켜짐' 200
+has "설치하지 않는 zip 도 켤 때 저절로 업데이트됨" "$(cat "$log")" "[0.2.2] 켜짐"; stop
+# 쓸 수 없는 폴더에 푼 것: 관리자 허락 창이 게임 앞에 뜨지 않게 저절로 하지 않는다
+rm -rf "$c/t/portable" "$log"; mkdir -p "$c/t/portable"; unzip -q "$work/0.2.1/upload/PoE2PriceCheck-win-Portable.zip" -d "$c/t/portable"; chmod a-w "$c/t/portable"
+start 'C:\t\portable\current\PoE2PriceCheck.exe'; wait_log '관리자 허락' 60; sleep 6
+check "쓸 수 없는 폴더면 저절로 하지 않음" "$(ons) $(tail -1 "$log")" "1 [0.2.1] Available 0.2.2 0% 설치한 폴더를 바꾸려면 관리자 허락이 필요해 저절로 하지 않았어요. 업데이트를 눌러 주세요"; stop; chmod u+w "$c/t/portable"; set_ show=0.2.1; install 0.2.1
 
 echo "== 제거"; rm -f "$log"; start "$exe"; check "켜 둔 채" "$(running)" 1
 wine "$whome\\AppData\\Local\\PoE2PriceCheck\\Update.exe" --silent uninstall; sleep 8

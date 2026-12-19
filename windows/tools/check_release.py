@@ -9,7 +9,7 @@ home = str(Path.home())
 private = {getpass.getuser(), home, git("user.email"), git("user.name"), git("--global", "user.email"), git("--global", "user.name"),
            socket.gethostname().split(".")[0], *filter(None, os.environ.get("EXTRA_WORDS", "").split(","))}
 words = {w for w in private | {"/Users/", "/private/", "/home/", "C:\\Users\\"} if len(w) >= 4}
-forbidden = ("my-gear.json", "my-gear-flasks.json", "my-gear*.broken-*.json", "settings.json", "poesessid.dat", "fair-live.json", "fair-weights.json", "trade-wait.json")
+forbidden = ("my-gear.json", "my-gear-flasks.json", "my-gear*.broken-*.json", "settings.json", "poesessid.dat", "fair-live.json", "fair-weights.json", "trade-wait.json", "update-tried.txt")
 # 이 컴퓨터의 개인 정보는 어느 파일에 있어도 문제다. 흔한 경로 모양(C:\\Users\\ 등)은 마이크로소프트·Velopack 이 만든 파일이면 알리기만 한다
 ours = lambda n: n.startswith(("PoE2PriceCheck.", "PriceCore", "pricecheck-cli")) or n.endswith((".txt", ".tsv", ".json", ".nuspec", ".md"))
 

@@ -16,8 +16,11 @@ internal sealed class CopyKeys : IDisposable
     private readonly bool _watching;
     /// <summary>사용자가 실제로 쥐고 있는 수정키</summary>
     private readonly Dictionary<int, bool> _user;
+    /// <summary>눌러 놓고 아직 떼지 않은 키를 떼는 차례</summary>
+    private (int Vk, bool Down)[] _release = [];
+    private bool _finished;
 
-    private CopyKeys(HwndSource window)
+    public CopyKeys(HwndSource window)
     {
         _window = window;
         _window.AddHook(OnMessage);
@@ -35,21 +38,42 @@ internal sealed class CopyKeys : IDisposable
     private static bool Listen(uint flags, IntPtr target) => // 1/6 = 키보드
         Native.RegisterRawInputDevices([new() { UsagePage = 1, Usage = 6, Flags = flags, Target = target }], 1, (uint)Marshal.SizeOf<Native.RAWINPUTDEVICE>());
 
-    public static async Task Send(HwndSource window, bool advanced)
+    public async Task Send(bool advanced)
     {
-        using var keys = new CopyKeys(window);
-        var (press, release) = Plan(advanced, Native.IsDown);
+        (var press, _release) = Plan(advanced, Native.IsDown);
         try
         {
             Send(press);
             await Task.Delay(15); // 게임이 놓치지 않게 잠깐 쥔다
         }
-        finally { Send(release); }
-        await keys.Settle();
+        finally { Release(); }
+        for (int round = 0, matched = 0; round < Rounds && matched < 2 && !_finished; round++)
+        {
+            await Task.Delay(Pause);
+            if (!_finished) matched = Match() ? matched + 1 : 0;
+        }
+    }
+
+    /// <summary>앱이 꺼질 때 보내던 것을 이 자리에서 마저 끝낸다(보통 0.05초). 꺼지면 위의 기다림 뒤가 실행되지 않아, 그냥 두면 키가 눌린 채 남는다</summary>
+    public void Finish()
+    {
+        _finished = true;
+        Release();
+        for (int round = 0, matched = 0; round < Rounds && matched < 2; round++)
+        {
+            Thread.Sleep(Pause);
+            matched = Match() ? matched + 1 : 0;
+        }
+    }
+
+    private void Release()
+    {
+        if (_release.Length > 0) Send(_release);
+        _release = [];
     }
 
     /// <summary>보낼 키 순서. 누르는 묶음을 한 번에 보내 그 사이에 다른 입력이 끼지 않게 한다.
-    /// 사용자가 쥐고 있는 Ctrl 은 그대로 쓰고, 복사에 없는 키(Shift 등)는 먼저 뗀다(되누르기는 Settle 이 한다).</summary>
+    /// 사용자가 쥐고 있는 Ctrl 은 그대로 쓰고, 복사에 없는 키(Shift 등)는 먼저 뗀다(되누르기는 Match 가 한다).</summary>
     internal static ((int Vk, bool Down)[] Press, (int Vk, bool Down)[] Release) Plan(bool advanced, Func<int, bool> isDown)
     {
         int[] drop = advanced ? [Native.VK_LSHIFT, Native.VK_RSHIFT] : [Native.VK_LSHIFT, Native.VK_RSHIFT, Native.VK_LMENU, Native.VK_RMENU];
@@ -60,20 +84,20 @@ internal sealed class CopyKeys : IDisposable
                 [(Native.VK_C, false), .. Enumerable.Reverse(hold).Select(k => (k, false))]);
     }
 
+    /// <summary>키 입력 기록이 도착하게 두는 사이(ms)와, 맞을 때까지 다시 보는 횟수</summary>
+    private const int Pause = 20, Rounds = 20;
+
     /// <summary>윈도우가 아는 수정키 상태를 사용자가 쥔 상태와 맞춘다. 되누르는 바로 그때 손을 떼면 눌린 채 남을 수 있어,
-    /// 두 번 이어서 맞을 때까지(보통 0.05초) 다시 본다.</summary>
-    private async Task Settle()
+    /// 두 번 이어서 맞을 때까지(보통 0.05초) 다시 부른다.</summary>
+    /// <returns>이미 맞았으면 true</returns>
+    private bool Match()
     {
-        for (int round = 0, matched = 0; round < 20 && matched < 2; round++)
-        {
-            await Task.Delay(20); // 그동안의 키 입력 기록이 도착하게
-            ReadPending();
-            var wrong = Modifiers.Where(k => Native.IsDown(k) != _user[k]).Select(k => (Vk: k, Down: _user[k]))
-                // 기록을 못 받으면 손을 뗐는지 알 수 없다. 눌린 채 남는 것보다 낫게, 되누르지 않는다
-                .Where(k => _watching || !k.Down).ToArray();
-            matched = wrong.Length == 0 ? matched + 1 : 0;
-            if (wrong.Length > 0) Send(wrong);
-        }
+        ReadPending();
+        var wrong = Modifiers.Where(k => Native.IsDown(k) != _user[k]).Select(k => (Vk: k, Down: _user[k]))
+            // 기록을 못 받으면 손을 뗐는지 알 수 없다. 눌린 채 남는 것보다 낫게, 되누르지 않는다
+            .Where(k => _watching || !k.Down).ToArray();
+        if (wrong.Length > 0) Send(wrong);
+        return wrong.Length == 0;
     }
 
     /// <summary>도착해 있는 기록을 모두 읽는다. 윈도우는 입력을 다른 일보다 나중에 꺼내 주므로, 화면 일이 밀려 있으면 손을 뗀 기록이 늦게 온다</summary>
