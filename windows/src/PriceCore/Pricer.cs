@@ -14,6 +14,8 @@ public sealed record PricerConfig
     public double CheapCacheMinutes { get; init; } = 60;
     /// <summary>내 장비 비교: 장비 밖 원소 저항(패시브·액트 감소 등). 키 res.fire/res.cold/res.lightning. 모르면 비움.</summary>
     public IReadOnlyDictionary<string, double> ResistOffset { get; init; } = new Dictionary<string, double>();
+    /// <summary>내 장비: 반지를 3개 끼는지(리추얼리스트 「펼쳐진 손가락」). 아니면 반지는 두 칸만 쓴다</summary>
+    public bool ThreeRings { get; init; }
 }
 
 /// <summary>조회 순서를 정하는 곳.
@@ -70,11 +72,11 @@ public sealed class Pricer
 
     // 내 장비
 
-    /// <summary>장착한 템 텍스트를 내 장비로 기억한다. 장비가 아니면 null. slot: 사용자가 고른 칸(무기 1번·2번, 호신부 1~3).</summary>
+    /// <summary>장착한 템 텍스트를 내 장비로 기억한다. 장비가 아니면 null. slot: 사용자가 고른 칸(무기·보조 손 1번·2번, 호신부 1~3).</summary>
     public (GearSlot Slot, ParsedItem Item)? RememberGear(string text, GearSlot? slot = null)
     {
         var item = Parse(text);
-        return MyGear.Remember(text, item, slot) is { } s ? (s, item) : null;
+        return MyGear.Remember(text, item, slot, threeRings: Config.ThreeRings) is { } s ? (s, item) : null;
     }
 
     /// <summary>무기를 기억하기 전에 1번·2번 칸을 물어야 하면 그 템. 같은 텍스트가 이미 한 칸에 있으면 null(그 칸을 그대로 쓴다).</summary>
@@ -84,7 +86,7 @@ public sealed class Pricer
         return MyGear.NeedsWeaponChoice(text, item) ? item : null;
     }
 
-    /// <summary>기억하기 전에 어느 칸인지 물어야 하면 그 템과 고를 칸들(무기 1번·2번, 호신부 1~3). 아니면 null</summary>
+    /// <summary>기억하기 전에 어느 칸인지 물어야 하면 그 템과 고를 칸들(무기·보조 손 1번·2번, 호신부 1~3). 아니면 null</summary>
     public (ParsedItem Item, IReadOnlyList<GearSlot> Slots)? GearSlotChoices(string text)
     {
         var item = Parse(text);
@@ -95,8 +97,9 @@ public sealed class Pricer
     public Dictionary<string, double> GearResistTotals()
     {
         Dictionary<string, double> t = [];
-        // 2번 무기는 빼고 센다: 비교와 같이 평소 1번 세트를 든 것으로 본다(추정)
-        foreach (var (s, item) in MyGear.Parsed(Parse).Where(p => p.Key != GearSlot.Weapon2))
+        // 2번 세트(무기·보조 손)는 빼고 센다: 비교와 같이 평소 1번 세트를 든 것으로 본다(추정)
+        var rings = GearSlots.Rings(Config.ThreeRings);
+        foreach (var (s, item) in MyGear.Parsed(Parse).Where(p => !p.Key.IsSecondSet() && (!p.Key.IsRing() || rings.Contains(p.Key))))
             foreach (var (k, v) in GearStats.Of(item, s)) if (GearStats.Elements.Contains(k)) t[k] = t.GetValueOrDefault(k) + v;
         return t;
     }
@@ -104,14 +107,14 @@ public sealed class Pricer
     /// <summary>내 장비와 비교(로컬, 거래소 호출 없음). 내 장비를 하나도 기억하지 않았으면 null.</summary>
     public GearResult? GearResultFor(ParsedItem item) =>
         GearSlots.Of(item) == null || MyGear.Entries.Count == 0 || Profile is not { } profile ? null
-            : GearCompare.Compare(item, MyGear.Parsed(Parse), profile, Config.ResistOffset);
+            : GearCompare.Compare(item, MyGear.Parsed(Parse), profile, Config.ResistOffset, Config.ThreeRings);
 
     /// <summary>플라스크·호신부를 내 것과 비교(로컬, 거래소 호출 없음). 플라스크·호신부가 아니면 null.</summary>
     public FlaskResult? FlaskResultFor(ParsedItem item) =>
         GearSlots.Of(item)?.IsFlaskOrCharm() == true ? FlaskCompare.Compare(item, MyGear.Parsed(Parse), FlaskGuide) : null;
 
     /// <summary>내 장비 화면에 보일 내용</summary>
-    public GearSheet GearSheet() => PriceCore.GearSheet.Make(MyGear.Parsed(Parse), FlaskGuide, MyGear.Problem);
+    public GearSheet GearSheet() => PriceCore.GearSheet.Make(MyGear.Parsed(Parse), FlaskGuide, MyGear.Problem, Config.ThreeRings);
 
     // 공통
 

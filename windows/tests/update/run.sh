@@ -39,6 +39,9 @@ start() { "$WINE" "$1" >/dev/null 2>&1 & for _ in $(seq 60); do sleep 0.3; grep 
 wait_log() { for _ in $(seq ${2:-100}); do sleep 0.3; grep -qF -- "$1" "$log" && return; done; } # 로그에 그 말이 나올 때까지(거의 ${2:-100}×0.3초)
 stop() { "${WINE}server" -k 2>/dev/null; sleep 0.5; }
 ons() { grep -c 켜짐 "$log"; }
+runkey='HKCU\Software\Microsoft\Windows\CurrentVersion\Run'; approved='HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+listed() { "$WINE" reg query "$1" /v PoE2PriceCheck 2>/dev/null | tr -d '\r' | sed -n 's/^ *PoE2PriceCheck  *REG_[A-Z]*  *//p'; } # 시작 목록에 적힌 것
+boot() { stop; rm -f "$log"; wine wineboot; for _ in $(seq 60); do sleep 0.3; grep -q 켜짐 "$log" 2>/dev/null && break; done; } # 윈도우를 껐다 켠 것처럼: 시작 목록에 있는 것만 켜진다
 # 0.2.0 을 깔고 끈 다음, 그 뒤에 일어날 일을 정해 놓고($1) 새로 켠다
 fresh() { set_ "mode=ok&show=0.2.0"; install 0.2.0; stop; rm -f "$log" "$tmp/poe2-update-test/window.txt"; set_ "$1"; requests > /dev/null; start "$exe"; }
 kept() { check "$1" "$(cd "$data" && cat settings.json my-gear.json poesessid.dat | shasum)" "$before"; }
@@ -172,11 +175,27 @@ rm -rf "$c/t/portable" "$log"; mkdir -p "$c/t/portable"; unzip -q "$work/0.2.1/u
 start 'C:\t\portable\current\PoE2PriceCheck.exe'; wait_log '관리자 허락' 60; sleep 6
 check "쓸 수 없는 폴더면 저절로 하지 않음" "$(ons) $(tail -1 "$log")" "1 [0.2.1] Available 0.2.2 0% 설치한 폴더를 바꾸려면 관리자 허락이 필요해 저절로 하지 않았어요. 업데이트를 눌러 주세요"; stop; chmod u+w "$c/t/portable"; set_ show=0.2.1; install 0.2.1
 
-echo "== 제거"; rm -f "$log"; start "$exe"; check "켜 둔 채" "$(running)" 1
+echo "== 윈도우 켤 때 저절로 시작"
+set_ "mode=ok&show=0.2.0"; install 0.2.0; stop; wine reg delete "$runkey" /v PoE2PriceCheck /f; boot
+check "기본은 꺼짐: 윈도우를 켜도 켜지지 않음" "$(listed "$runkey") $(running)" " 0"
+start "$exe"; has "켜면 등록됨" "$(say startup '시작 등록' 20)" "시작 등록 True On"
+want="\"$exe\" --startup"; check "지금 사용자의 시작 목록에 current 폴더의 앱" "$(listed "$runkey")" "$want"
+boot; sleep 4; check "윈도우를 켜면 저절로 켜지고 창이 없음" "$(ons) $(running) $(grep -c '창 \[' "$log")" "1 1 0"
+"$WINE" "$exe" --startup >/dev/null 2>&1; sleep 2; check "이미 켜져 있는데 또 저절로 켜도 창이 없음" "$(running) $(grep -c '창 \[' "$log")" "1 0"
+"$WINE" "$exe" >/dev/null 2>&1; wait_log '창 [' 20; check "사용자가 또 켜면 설정 창이 열림(전과 같음)" "$(running) $(grep '창 \[' "$log")" "1 [0.2.0] 창 [PoE2 시세 확인 설정]"
+stop; mv "$data/settings.json" "$c/t/settings.keep"; boot; sleep 4; check "설정 파일이 없어도(처음 켠 것으로 보여도) 창이 없음" "$(ons) $(grep -c '창 \[' "$log")" "1 0"; stop; mv "$c/t/settings.keep" "$data/settings.json"
+set_ show=0.2.1; boot; wait_log '[0.2.1] 켜짐' 200; sleep 4
+check "저절로 켜진 앱이 새 버전으로 업데이트되고 창이 없음" "$(ons) $(running) $(grep -c '\[0.2.1\] 켜짐' "$log") $(grep -c '창 \[' "$log")" "2 1 1 0"
+check "업데이트 뒤에도 등록은 그대로" "$(listed "$runkey")" "$want"
+boot; sleep 2; check "다시 윈도우를 켜면 새 버전이 켜짐" "$(ons) $(grep -c '\[0.2.1\] 켜짐' "$log")" "1 1"
+wine reg add "$approved" /v PoE2PriceCheck /t REG_BINARY /d 020000000000000000000000 /f
+
+echo "== 제거"; stop; rm -f "$log"; start "$exe"; check "켜 둔 채" "$(running)" 1
 wine "$whome\\AppData\\Local\\PoE2PriceCheck\\Update.exe" --silent uninstall; sleep 8
 # Update.exe 는 3초 뒤 윈도우의 choice 명령으로 스스로 지운다. Wine 에는 그 명령이 없어 남는다
 check "앱이 꺼지고 설치 폴더가 비워짐" "$(running) $(ls "$root" 2>/dev/null | grep -v '^Update.exe$' | wc -l | tr -d ' ')" "0 0"
 check "시작 메뉴에서 사라짐" "$([[ -e "$menu" ]] && echo 남음)" ""
 check "앱 목록에서 사라짐" "$("$WINE" reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\PoE2PriceCheck' /v DisplayVersion 2>/dev/null | grep -c DisplayVersion)" 0
+check "시작 목록에서도 사라짐" "$(listed "$runkey")$(listed "$approved")" ""
 check "설정과 내 장비는 남고 로그인 값은 지워짐" "$(ls "$data" | tr '\n' ' ')" "my-gear.json settings.json "
 echo; [[ $fail == 0 ]] && echo "모두 통과" || echo "실패 ${fail}건"; exit $fail

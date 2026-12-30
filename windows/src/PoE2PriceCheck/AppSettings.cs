@@ -29,6 +29,8 @@ public sealed class AppSettings
     public double[]? ResistShown { get; set; }
     /// <summary>위 값 - 넣을 때 기억한 장비 합계 = 장비 밖 저항(패시브·액트 감소 등)</summary>
     public Dictionary<string, double> ResistOffset { get; set; } = [];
+    /// <summary>내 장비: 반지를 3개 끼는지(리추얼리스트 「펼쳐진 손가락」). 끄면 반지는 두 칸</summary>
+    public bool ThreeRings { get; set; }
 
     /// <summary>새 버전이 나왔는지 GitHub 에 물어볼지(켤 때와 하루 한 번). 켤 때 있으면 저절로 업데이트한다</summary>
     public bool CheckForUpdates { get; set; } = true;
@@ -38,7 +40,7 @@ public sealed class AppSettings
     {
         League = League.Length == 0 ? "Standard" : League, HostOverride = TradeHost.Length == 0 ? null : TradeHost, Status = Status,
         Verdict = new VerdictRule(TrashBelowExalted, ValuableFromDivine), CheapExalted = CheapExalted, CheapCacheMinutes = CheapCacheMinutes,
-        ResistOffset = ResistOffset,
+        ResistOffset = ResistOffset, ThreeRings = ThreeRings,
     };
 
     // 저장

@@ -25,7 +25,8 @@ internal sealed class TrayApp : IDisposable
 
     /// <param name="http">시험용: 저장해 둔 응답을 주는 통신</param>
     /// <param name="updated">업데이트를 하고(실패했을 때도) 막 다시 켜졌는지</param>
-    public TrayApp(Http? http = null, bool updated = false)
+    /// <param name="quiet">윈도우가 켜지면서 저절로 켠 것이라 창을 띄우지 않을지</param>
+    public TrayApp(Http? http = null, bool updated = false, bool quiet = false)
     {
         _pricer = new Pricer(Path.Combine(AppContext.BaseDirectory, "data"), _settings.PricerConfig,
                              () => CookieStore.Exists ? CookieStore.Read() : null, // 사용자가 넣은 경우에만 읽는다
@@ -57,6 +58,7 @@ internal sealed class TrayApp : IDisposable
         if (_settings.IsFirstRun)
         {
             _settings.Save();
+            if (quiet) return;
             OpenSettings();
             _tray.ShowBalloonTip(8000, "PoE2 시세 확인", $"작업 표시줄 오른쪽(트레이)에 떠 있어요. 게임에서 템 위에 마우스를 올리고 {_settings.PreviewHotKey} 를 누르세요.",
                                  Forms.ToolTipIcon.Info);
@@ -82,7 +84,9 @@ internal sealed class TrayApp : IDisposable
         _copier.Dispose(); // 맡아 둔 클립보드를 돌려주느라 3초까지 걸릴 수 있어 화면에서 사라진 뒤에 한다
         // 조회 횟수(종류 순서용)를 비중 파일에 남기고 학습을 멈춘다. 최대 1초만 기다림
         Task.Run(_pricer.Fair.Stop).Wait(1000);
-        if (_forget) AppSettings.DeleteAll();
+        if (!_forget) return;
+        StartAtLogin.Set(false);
+        AppSettings.DeleteAll();
     }
 
     // 설정
@@ -101,6 +105,7 @@ internal sealed class TrayApp : IDisposable
         _pricer.Config = _settings.PricerConfig;
         RegisterKeys();
         StartLearning();
+        _gearWindow?.Refresh(); // 반지 3 칸을 쓰는지가 바뀔 수 있음
         _settingsWindow?.ShowHotKeyProblem(KeyProblem);
     }
 
@@ -337,7 +342,7 @@ internal sealed class TrayApp : IDisposable
     // 내 장비
 
     /// <summary>내 장비로 기억(텍스트만 로컬 파일에). 거래소 호출 없음.
-    /// 무기·호신부는 같은 템이 이미 한 칸에 있으면 그 칸, 아니면 어느 칸에 둘지 묻는다(slot: 고른 칸).</summary>
+    /// 무기·보조 손·호신부는 같은 템이 이미 한 칸에 있으면 그 칸, 아니면 어느 칸에 둘지 묻는다(slot: 고른 칸).</summary>
     private void Remember(string text, Native.POINT mouse, GearSlot? slot = null)
     {
         try
@@ -353,12 +358,12 @@ internal sealed class TrayApp : IDisposable
         catch (PriceError e) { ShowError(e, mouse); }
     }
 
-    /// <summary>무기·호신부 칸 고르기(클릭). Esc·마우스를 멀리·시간이 지나면 기억하지 않는다.</summary>
+    /// <summary>무기·보조 손·호신부 칸 고르기(클릭). Esc·마우스를 멀리·시간이 지나면 기억하지 않는다.</summary>
     private void AskSlot(string text, ParsedItem item, IReadOnlyList<GearSlot> slots, Native.POINT mouse)
     {
         var gear = _pricer.MyGear.Parsed(_pricer.Parse);
         string Held(GearSlot s) => !gear.TryGetValue(s, out var h) ? "비어 있음" : s.IsCharm() ? _pricer.FlaskGuide.KindName(h) : h.Name;
-        _preview.Choice($"어느 {(slots[0].IsCharm() ? "호신부" : "무기")} 칸에 기억할까요? — {item.DisplayName}",
+        _preview.Choice($"어느 {slots[0].Kind()} 칸에 기억할까요? — {item.DisplayName}",
                         "지금: " + string.Join(" · ", slots.Select(s => $"{s.Label()} {Held(s)}")),
                         slots.Select(s => (s.Label(), (Action)(() => Remember(text, mouse, s)))), 10, mouse);
     }

@@ -241,7 +241,8 @@ money += [[rnd.uniform(0, 3), rnd.choice([100, 264.0, 258.3])] for _ in range(20
 json.dump(dict(
     items=[dict(id=a, text=b) for a, b in fixed + list(stress()) + made_items + made_flasks],
     worn=worn,
-    gear=[dict(slot=s, text=x) for s, x in [(None, dict(fixed)["ko_magic_boots"]), ("weapon", dict(fixed)["ko_rare_crossbow"]), ("weapon2", dict(fixed)["en_crossbow_simple"]), (None, dict(fixed)["en_ring_implicit_advanced"])]
+    gear=[dict(slot=s, text=x) for s, x in [(None, dict(fixed)["ko_magic_boots"]), ("weapon", dict(fixed)["ko_rare_crossbow"]), ("weapon2", dict(fixed)["en_crossbow_simple"]), (None, dict(fixed)["en_ring_implicit_advanced"]),
+                                             ("offhand", dict(fixed)["ko_unique_focus"]), ("offhand2", dict(fixed)["en_unique_focus_advanced"])]
           + [(None, b) for a, b in made_items if a.endswith(tuple("13579")) and a.startswith("made-ko-4")]],
     priced=[a for a, _ in priced],
     scenarios=["Normal", "Empty", "Nothing", "NoNinja", "ApiError", "HttpError", "Limited"],

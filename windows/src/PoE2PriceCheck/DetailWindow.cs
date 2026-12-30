@@ -112,7 +112,7 @@ internal sealed class DetailWindow : FloatingWindow
         var top = Ui.Stack(9,
         [
             Header(), SaleView(), FairView(),
-            // 무기 1번·2번을 다 보일 때는 매물 목록이 눌리지 않게 줄을 줄이고 출처 줄은 마지막에 한 번만
+            // 무기·보조 손 1번·2번을 다 보일 때는 매물 목록이 눌리지 않게 줄을 줄이고 출처 줄은 마지막에 한 번만
             .. gears.Select((g, i) => GearView(g, gears.Count > 1 ? 3 : 6, i == gears.Count - 1)),
             (_quote?.Flask ?? _localFlask) is { } flask ? FlaskView(flask) : null,
             _plan == null ? null : FiltersView(_plan),

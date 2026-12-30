@@ -315,12 +315,13 @@ public sealed record GearSheet(IReadOnlyList<GearSheet.Group> Groups, string? So
     public sealed record Row(string Label, string? Name, IReadOnlyList<string> Lines);
     public sealed record Group(string Title, IReadOnlyList<Row> Rows, FlaskPopular? Popular);
 
-    internal static GearSheet Make(IReadOnlyDictionary<GearSlot, ParsedItem> gear, FlaskGuide guide, string? problem = null)
+    internal static GearSheet Make(IReadOnlyDictionary<GearSlot, ParsedItem> gear, FlaskGuide guide, string? problem = null, bool threeRings = false)
     {
         Row RowOf(GearSlot s)
         {
             var item = gear.GetValueOrDefault(s);
-            return new(s.Label(), item?.DisplayName, item != null && s.IsFlaskOrCharm() ? [Summary(item, guide), .. guide.OptionLines(item)] : []);
+            return new(s.Label(), item?.DisplayName, item != null && s.IsFlaskOrCharm() ? [Summary(item, guide), .. guide.OptionLines(item)]
+                : s == GearSlot.Ring3 && !threeRings ? ["반지를 3개 끼면 설정에서 '반지 3개'를 켜세요. 꺼져 있으면 이 칸은 기억·비교에 쓰지 않습니다."] : []);
         }
         Group GroupOf(string title, params GearSlot[] slots) => new(title, [.. slots.Select(RowOf)],
             slots[0].IsFlaskOrCharm() ? guide.Popular(slots[0], [.. slots.Where(gear.ContainsKey).Select(s => gear[s])], null) : null);

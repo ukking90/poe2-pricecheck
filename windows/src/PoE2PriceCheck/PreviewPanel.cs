@@ -56,7 +56,7 @@ internal sealed class PreviewPanel
         _countdown = (until, head);
     }
 
-    /// <summary>고르기(무기 1번·2번, 호신부 1~3 칸): 버튼을 누르면 그 동작을 한다</summary>
+    /// <summary>고르기(무기·보조 손 1번·2번, 호신부 1~3 칸): 버튼을 누르면 그 동작을 한다</summary>
     public void Choice(string title, string note, IEnumerable<(string Label, Action Run)> options, double seconds, Native.POINT? at = null) =>
         Show(Ui.Stack(3, Ui.Label(title, 13), Ui.Label(note, 12, Ui.Sub),
                       Ui.Row(8, options.Select(o => Ui.Button(o.Label, o.Run))), Ui.Label("Esc 또는 마우스를 멀리 = 기억 안 함", 11, Ui.Faint)), at, seconds);

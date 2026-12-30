@@ -18,7 +18,8 @@ internal sealed class SettingsWindow : Window
     private readonly Action _changed;
     private readonly Action<bool> _suspendHotKeys;
     private readonly Updater _updater;
-    private readonly CheckBox _checkUpdates;
+    private readonly CheckBox _checkUpdates, _startAtLogin;
+    private readonly TextBlock _startState = new() { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 230, Foreground = Warn };
     private readonly TextBlock _updateState = new() { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 250 };
     private readonly Button _checkNow, _updateNow;
     private readonly Grid _grid = new();
@@ -27,7 +28,7 @@ internal sealed class SettingsWindow : Window
     private readonly TextBlock[] _keyLabels = new TextBlock[3];
     /// <summary>새 단축키를 기다리는 칸(0 미리보기, 1 상세, 2 내 장비로 기억)</summary>
     private int? _recording;
-    private readonly CheckBox _onlyInGame;
+    private readonly CheckBox _onlyInGame, _threeRings;
     private readonly ComboBox _copy, _league, _status;
     private readonly TextBox _host, _trash, _valuable, _seconds, _cheap, _cheapMinutes;
     private readonly TextBox[] _resist;
@@ -58,11 +59,14 @@ internal sealed class SettingsWindow : Window
         (_trash, _valuable, _seconds) = (Number(_s.TrashBelowExalted), Number(_s.ValuableFromDivine), Number(_s.PreviewSeconds));
         (_cheap, _cheapMinutes) = (Number(_s.CheapExalted), Number(_s.CheapCacheMinutes));
         _resist = [.. Enumerable.Range(0, 3).Select(i => Number(_s.ResistShown is { Length: 3 } r ? r[i] : null))];
+        _threeRings = new CheckBox { Content = "3개 낌(리추얼리스트 「펼쳐진 손가락」)", IsChecked = _s.ThreeRings };
         _cookieSave = Button("저장", SaveCookie);
         _cookieDelete = Button("지우기", DeleteCookie);
         _cookie.PasswordChanged += (_, _) => RefreshCookie();
         _checkUpdates = new CheckBox { Content = "켤 때 새 버전이 있으면 저절로 업데이트하기(켜 둔 동안에는 하루 한 번 확인만)", IsChecked = _s.CheckForUpdates };
         _checkUpdates.Click += (_, _) => { _s.CheckForUpdates = _checkUpdates.IsChecked == true; Commit(); };
+        _startAtLogin = new CheckBox { Content = "윈도우 켤 때 저절로 시작", VerticalAlignment = VerticalAlignment.Center };
+        _startAtLogin.Click += (_, _) => SetStart(_startAtLogin.IsChecked == true);
         _checkNow = Button("지금 확인", () => _ = _updater.Check());
         _updateNow = Button("업데이트", updateNow);
 
@@ -74,6 +78,8 @@ internal sealed class SettingsWindow : Window
         Deactivated += (_, _) => StopRecording();
         _updater.Changed += RefreshUpdate;
         RefreshUpdate();
+        RefreshStart();
+        Activated += (_, _) => RefreshStart(); // 작업 관리자에서 바꾸고 돌아왔을 수 있다
         Closed += (_, _) => { StopRecording(); _updater.Changed -= RefreshUpdate; };
         Loaded += (_, _) => _ = LoadLeagues();
     }
@@ -85,6 +91,8 @@ internal sealed class SettingsWindow : Window
         _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new(430) });
 
+        Section("시작");
+        Line("", _startAtLogin, _startState);
         Section("업데이트");
         Line($"지금 버전 {_updater.CurrentVersion}", _updateState, _updateNow, _checkNow);
         Line("", _checkUpdates);
@@ -112,6 +120,7 @@ internal sealed class SettingsWindow : Window
         Line("싼 템 기준", _cheap, Small("엑잘 이하: 학습 판단이면 조회 없이 \"버려\""));
         Line("싼 템 미리보기 캐시", _cheapMinutes, Small("분(그 밖은 5분, 메모리에만)"));
         Section("내 장비 비교");
+        Line("반지 3개", _threeRings);
         Line("캐릭터 창 저항(%)", Small("불"), _resist[0], Small("냉기"), _resist[1], Small("번개"), _resist[2]);
         Note("캐릭터 창의 원소 저항을 넣으면 패시브·액트 감소까지 맞춰 비교합니다. 비우면 기억한 장비 합계만 씁니다. 넣은 뒤 장비를 바꿨다면 다시 넣어 주세요.");
         Section("로그인 쿠키(선택)");
@@ -120,10 +129,10 @@ internal sealed class SettingsWindow : Window
         Section("앱을 지우기 전에");
         Line("", Button("설정·내 장비·로그인 값 모두 지우고 끄기", () =>
         {
-            if (MessageBox.Show(this, "설정, 기억한 내 장비, 배운 옵션 비중, 로그인 값을 모두 지우고 앱을 끕니다. 되돌릴 수 없어요.", Title,
+            if (MessageBox.Show(this, "설정, 기억한 내 장비, 배운 옵션 비중, 로그인 값, 시작 앱 등록을 모두 지우고 앱을 끕니다. 되돌릴 수 없어요.", Title,
                                 MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK) forget();
         }));
-        Note("제거만 하면 설정과 내 장비는 남습니다(다시 깔면 그대로). 로그인 값은 제거할 때 함께 지웁니다.");
+        Note("제거만 하면 설정과 내 장비는 남습니다(다시 깔면 그대로). 로그인 값과 시작 앱 등록은 제거할 때 함께 지웁니다.");
 
         var apply = Button("적용", Apply);
         (apply.IsDefault, apply.MinWidth) = (true, 90);
@@ -185,6 +194,21 @@ internal sealed class SettingsWindow : Window
     {
         if (!_s.Save()) Say("설정 파일을 쓰지 못함 — 이번 실행 동안만 적용됩니다");
         _changed();
+    }
+
+    // 윈도우 켤 때 저절로 시작(설정 파일이 아니라 윈도우에 적힌 것을 그대로 보인다)
+
+    private void RefreshStart()
+    {
+        var now = StartAtLogin.Now;
+        _startAtLogin.IsChecked = now == StartAtLogin.Status.On;
+        _startState.Text = now == StartAtLogin.Status.TurnedOffInWindows ? "작업 관리자의 시작 앱에서 꺼 두었어요. 체크하면 다시 켭니다" : "";
+    }
+
+    private void SetStart(bool on)
+    {
+        Say(StartAtLogin.Set(on) ? "" : on ? "윈도우의 시작 앱에 등록하지 못했어요" : "윈도우의 시작 앱에서 지우지 못했어요");
+        RefreshStart();
     }
 
     // 업데이트
@@ -318,6 +342,7 @@ internal sealed class SettingsWindow : Window
             if (Text.Double(box.Text.Trim()) is { } v && (v > min || (allowMin && v == min))) set(v); else bad.Add(name);
         }
         _s.HotKeysOnlyInGame = _onlyInGame.IsChecked == true;
+        _s.ThreeRings = _threeRings.IsChecked == true;
         _s.CopyMode = _copy.SelectedIndex == 1 ? CopySetting.Simple : CopySetting.Advanced;
         if (_league.SelectedItem is League l) _s.League = l.Id;
         _s.Status = Statuses[Math.Max(0, _status.SelectedIndex)].Id;
@@ -335,6 +360,7 @@ internal sealed class SettingsWindow : Window
         if (_resist.All(r => r.Text.Trim().Length == 0)) (_s.ResistShown, _s.ResistOffset) = (null, []);
         else if (shown.All(v => v != null))
         {
+            _pricer.Config = _s.PricerConfig; // 방금 고른 반지 수로 합계를 낸다
             // 장비 밖 저항 = 캐릭터 창 값 - 지금 기억한 장비 합계
             var gear = _pricer.GearResistTotals();
             _s.ResistShown = [.. shown.OfType<double>()];

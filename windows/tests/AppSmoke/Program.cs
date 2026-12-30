@@ -79,6 +79,7 @@ internal static class Smoke
                     await Views();
                     await Flasks();
                     GearFiles();
+                    await Startup.RunAll((name, view) => Save(name, view, 660, back: Brushes.White));
                     await EndToEnd();
                 }
                 if (args.Contains("--quitting")) await Quitting.Run(Item("ko_magic_boots"));
@@ -221,6 +222,12 @@ internal static class Smoke
         Preview("preview-03-weapon-two-slots", bow, await p.Preview(bow));
         await Detail("detail-03-weapon-two-slots", bow, await p.Detail(bow));
 
+        // 보조 손 두 칸
+        p.RememberGear(Item("ko_unique_focus"), GearSlot.Offhand);
+        p.RememberGear(Item("en_unique_focus_advanced"), GearSlot.Offhand2);
+        var focus = p.Parse(Item("ko_unique_focus"));
+        Preview("preview-12-offhand-two-slots", focus, new PriceQuote { Source = QuoteSource.Ninja, Divine = 0.5, ExaltedPerDivine = 264, Verdict = Verdict.Sell, Gear = p.GearResultFor(focus) });
+
         // 판정별
         var cheap = new PriceQuote { Source = QuoteSource.Trade, Divine = 0.004, MinDivine = 0.003, ExaltedPerDivine = 264, Verdict = Verdict.Trash, Total = 2 };
         UnderpriceGuard.Apply(cheap, boots, new VerdictRule());
@@ -248,6 +255,9 @@ internal static class Smoke
         panel.Choice("어느 무기 칸에 기억할까요? — 재앙 쇠뇌 (포격 석궁)", "지금: 1번 무기 비어 있음 · 2번 무기 비어 있음", [("1번 무기", () => { }), ("2번 무기", () => { })], 30);
         await Task.Delay(200);
         Grab("preview-09-choice");
+        panel.Choice("어느 보조 손 칸에 기억할까요? — 재앙 집중구 (룬 집중구)", "지금: 1번 보조 손 비어 있음 · 2번 보조 손 비어 있음", [("1번 보조 손", () => { }), ("2번 보조 손", () => { })], 30);
+        await Task.Delay(200);
+        Grab("preview-13-offhand-choice");
         panel.Notice("복사해 둔 것은 되돌릴 수 없는 종류였어요(메일 첨부 등)\n필요하면 다시 복사해 주세요", 1);
         panel.Result(boots, await p.Preview(boots), 30, Corner());
         await Task.Delay(200);

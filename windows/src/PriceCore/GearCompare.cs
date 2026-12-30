@@ -5,8 +5,7 @@ namespace PriceCore;
 // 내 장비와 비교(기준: Maxroll 1.0 석궁 전술가 가이드).
 // 거래소를 부르지 않고 로컬에서만 판단한다: 기억한 내 장비 텍스트 + 빌드 우선순위 데이터.
 
-// simplified: 보조 손은 한 칸(2번 세트 보조 손 칸 없음, 맥 앱과 같음). 필요하면 Weapon2 처럼 Offhand2 를 더한다.
-public enum GearSlot { Weapon, Weapon2, Offhand, Helmet, Body, Gloves, Boots, Belt, Amulet, Ring1, Ring2, LifeFlask, ManaFlask, Charm1, Charm2, Charm3 }
+public enum GearSlot { Weapon, Weapon2, Offhand, Offhand2, Helmet, Body, Gloves, Boots, Belt, Amulet, Ring1, Ring2, Ring3, LifeFlask, ManaFlask, Charm1, Charm2, Charm3 }
 
 public static class GearSlots
 {
@@ -16,16 +15,25 @@ public static class GearSlots
 
     public static string Label(this GearSlot s) => s switch
     {
-        GearSlot.Weapon => "1번 무기", GearSlot.Weapon2 => "2번 무기", GearSlot.Offhand => "보조 손", GearSlot.Helmet => "투구",
+        GearSlot.Weapon => "1번 무기", GearSlot.Weapon2 => "2번 무기", GearSlot.Offhand => "1번 보조 손", GearSlot.Offhand2 => "2번 보조 손", GearSlot.Helmet => "투구",
         GearSlot.Body => "갑옷", GearSlot.Gloves => "장갑", GearSlot.Boots => "장화", GearSlot.Belt => "허리띠",
-        GearSlot.Amulet => "목걸이", GearSlot.Ring1 => "반지 1", GearSlot.Ring2 => "반지 2",
+        GearSlot.Amulet => "목걸이", GearSlot.Ring1 => "반지 1", GearSlot.Ring2 => "반지 2", GearSlot.Ring3 => "반지 3",
         GearSlot.LifeFlask => "생명력 플라스크", GearSlot.ManaFlask => "마나 플라스크",
         GearSlot.Charm1 => "호신부 1", GearSlot.Charm2 => "호신부 2", _ => "호신부 3",
     };
 
-    public static bool IsRing(this GearSlot s) => s is GearSlot.Ring1 or GearSlot.Ring2;
+    /// <summary>반지 칸. 세 번째는 반지를 3개 끼는 캐릭터(리추얼리스트 「펼쳐진 손가락」)만 쓴다: 설정에서 켠다</summary>
+    public static GearSlot[] Rings(bool three) => three ? [GearSlot.Ring1, GearSlot.Ring2, GearSlot.Ring3] : [GearSlot.Ring1, GearSlot.Ring2];
+    public static bool IsRing(this GearSlot s) => s is GearSlot.Ring1 or GearSlot.Ring2 or GearSlot.Ring3;
     /// <summary>무기 세트 1번·2번</summary>
     public static bool IsWeapon(this GearSlot s) => s is GearSlot.Weapon or GearSlot.Weapon2;
+    public static bool IsOffhand(this GearSlot s) => s is GearSlot.Offhand or GearSlot.Offhand2;
+    /// <summary>무기 세트마다 한 칸씩 있는 부위(무기·보조 손)의 1번·2번 칸. 다른 부위면 빈 배열</summary>
+    public static GearSlot[] SetSlots(this GearSlot s) =>
+        s.IsWeapon() ? [GearSlot.Weapon, GearSlot.Weapon2] : s.IsOffhand() ? [GearSlot.Offhand, GearSlot.Offhand2] : [];
+    public static bool IsSecondSet(this GearSlot s) => s is GearSlot.Weapon2 or GearSlot.Offhand2;
+    /// <summary>칸 번호를 뺀 부위 이름</summary>
+    public static string Kind(this GearSlot s) => s.IsRing() ? "반지" : s.IsWeapon() ? "무기" : s.IsOffhand() ? "보조 손" : s.IsCharm() ? "호신부" : s.Label();
 
     /// <summary>호신부 칸(착용할 수 있는 수는 허리띠에 따라 1~3)</summary>
     public static readonly GearSlot[] Charms = [GearSlot.Charm1, GearSlot.Charm2, GearSlot.Charm3];
@@ -33,7 +41,7 @@ public static class GearSlots
     /// <summary>점수로 비교하지 않는 칸(FlaskCompare 가 맡는다)</summary>
     public static bool IsFlaskOrCharm(this GearSlot s) => s is GearSlot.LifeFlask or GearSlot.ManaFlask || s.IsCharm();
 
-    /// <summary>템 분류 → 부위. 반지는 Ring1, 무기는 Weapon, 호신부는 Charm1(여러 칸 중 어디인지는 저장소·비교가 정함). 장비가 아니면 null.</summary>
+    /// <summary>템 분류 → 부위. 반지는 Ring1, 무기는 Weapon, 보조 손은 Offhand, 호신부는 Charm1(여러 칸 중 어디인지는 저장소·비교가 정함). 장비가 아니면 null.</summary>
     public static GearSlot? Of(ParsedItem item)
     {
         // 플라스크·호신부는 종류 줄을 먼저 본다: 사전에 없는 새 바탕 템(정화의 호신부 등)도 알아보게
@@ -74,7 +82,7 @@ public sealed record BuildProfile(string Id, string Label, string Checked, IRead
 
     internal Weight? WeightOf(string key, GearSlot slot) => Weights.FirstOrDefault(w => w.Key == key
         && (w.Slots == null || w.Slots.Contains(slot.Id()) || (slot.IsRing() && w.Slots.Contains("ring"))
-            || (slot == GearSlot.Weapon2 && w.Slots.Contains("weapon"))));
+            || (slot == GearSlot.Weapon2 && w.Slots.Contains("weapon")) || (slot == GearSlot.Offhand2 && w.Slots.Contains("offhand"))));
 }
 
 /// <summary>템 → 비교 수치</summary>
@@ -126,7 +134,7 @@ public static class GearStats
         {
             if (m.IsOption || m.StatRef is not { } r || m.Value is not { } x) continue;
             if (slot.IsWeapon() && QueryBuilder.IsLocalWeaponMod(r)) continue;
-            if (slot is GearSlot.Helmet or GearSlot.Body or GearSlot.Gloves or GearSlot.Boots or GearSlot.Offhand
+            if (slot is GearSlot.Helmet or GearSlot.Body or GearSlot.Gloves or GearSlot.Boots or GearSlot.Offhand or GearSlot.Offhand2
                 && QueryBuilder.IsLocalDefenceMod(r)) continue;
             bool isResist = Resist.TryGetValue(r, out var t);
             if (isResist) { Add("res.fire", x * t.Fire); Add("res.cold", x * t.Cold); Add("res.lightning", x * t.Lightning); }
@@ -159,12 +167,14 @@ public sealed record GearResult(GearVerdict? Verdict, GearSlot Slot, IReadOnlyLi
     }
     public sealed record Resist(string Label, double Before, double After);
 
-    /// <summary>무기: 1번·2번을 다 기억했으면 2번 무기와 비교한 결과(무기 세트는 바꿔 들며 따로 쓰므로 둘 다 보인다)</summary>
+    /// <summary>무기·보조 손: 1번·2번을 다 기억했으면 2번과 비교한 결과(무기 세트는 바꿔 들며 따로 쓰므로 둘 다 보인다)</summary>
     public IReadOnlyList<GearResult> Also { get; init; } = [];
     /// <summary>보일 결과들(이 결과 + Also)</summary>
     public IEnumerable<GearResult> All => Also.Prepend(this);
 
-    public string Versus => Slot.IsRing() || Slot.IsWeapon() ? $"{Slot.Label()} 대신" : Slot.Label();
+    /// <summary>비교한 칸을 "… 대신"으로 밝히는 부위(점수로 비교하는 칸이 여럿)인지</summary>
+    private bool SaysInstead => Slot.IsRing() || Slot.SetSlots().Length > 0;
+    public string Versus => SaysInstead ? $"{Slot.Label()} 대신" : Slot.Label();
 
     /// <summary>미리보기 한 줄</summary>
     public string Line
@@ -174,7 +184,7 @@ public sealed record GearResult(GearVerdict? Verdict, GearSlot Slot, IReadOnlyLi
             if (Missing != null) return $"내 장비: {Missing} 기억 전 — 장착한 템 위에서 '내 장비로 기억'";
             if (Verdict is not { } v) return "";
             var parts = Rows.Where(r => Math.Abs(r.Points) >= 1).OrderByDescending(r => Math.Abs(r.Points)).Take(3).Select(Short).ToList();
-            var vs = Slot.IsRing() || Slot.IsWeapon() ? $" ({Versus})" : "";
+            var vs = SaysInstead ? $" ({Versus})" : "";
             return $"내 장비 대비{vs}: {v.Label()}" + (parts.Count == 0 ? "" : " — " + string.Join("·", parts));
         }
     }
@@ -190,24 +200,27 @@ public sealed record GearResult(GearVerdict? Verdict, GearSlot Slot, IReadOnlyLi
 
 public static class GearCompare
 {
-    /// <summary>후보 템을 같은 부위 내 장비와 비교. 반지는 두 칸 중 바꿨을 때 더 나은 쪽과 비교한다.
-    /// 무기는 기억한 칸(1번·2번)마다 비교한다: 1번 결과에 2번 결과를 Also 로 붙인다.</summary>
+    /// <summary>후보 템을 같은 부위 내 장비와 비교. 반지는 칸들 중 바꿨을 때 더 나은 쪽과 비교한다.
+    /// 무기·보조 손은 기억한 칸(1번·2번)마다 비교한다: 1번 결과에 2번 결과를 Also 로 붙인다.</summary>
     /// <param name="resistOffset">장비 밖 저항(패시브·액트 감소 등, 불/냉/번). 모르면 0(장비 합계만).</param>
-    public static GearResult? Compare(ParsedItem candidate, IReadOnlyDictionary<GearSlot, ParsedItem> gear, BuildProfile profile,
-                                      IReadOnlyDictionary<string, double>? resistOffset = null)
+    /// <param name="threeRings">반지를 3개 끼는지. 아니면 반지 3 은 기억해 두었어도 끼지 않은 것으로 본다.</param>
+    public static GearResult? Compare(ParsedItem candidate, IReadOnlyDictionary<GearSlot, ParsedItem> remembered, BuildProfile profile,
+                                      IReadOnlyDictionary<string, double>? resistOffset = null, bool threeRings = false)
     {
         if (GearSlots.Of(candidate) is not { } slot || slot.IsFlaskOrCharm()) return null;
-        GearSlot[] targets = slot.IsRing() ? [GearSlot.Ring1, GearSlot.Ring2] : slot.IsWeapon() ? [GearSlot.Weapon, GearSlot.Weapon2] : [slot];
+        var rings = GearSlots.Rings(threeRings);
+        var gear = remembered.Where(p => !p.Key.IsRing() || rings.Contains(p.Key)).ToDictionary();
+        bool bySet = slot.SetSlots().Length > 0;
+        var targets = slot.IsRing() ? rings : bySet ? slot.SetSlots() : [slot];
         var have = targets.Where(gear.ContainsKey).ToList();
         if (have.Count == 0)
         {
-            return new GearResult(null, slot, [], [], profile.ResistCap, 0,
-                                  slot.IsRing() ? "반지" : slot.IsWeapon() ? "무기" : slot.Label());
+            return new GearResult(null, slot, [], [], profile.ResistCap, 0, slot.Kind());
         }
-        // 반지 한 칸만 기억했으면 빈 칸이 있는 셈이라 그 칸에 끼는 것으로 본다
-        if (slot.IsRing() && have.Count == 1) have = [have[0] == GearSlot.Ring1 ? GearSlot.Ring2 : GearSlot.Ring1];
+        // 기억하지 않은 반지 칸이 있으면 빈 칸이 있는 셈이라 그 칸에 끼는 것으로 본다
+        if (slot.IsRing() && have.Count < rings.Length) have = [rings.First(r => !gear.ContainsKey(r))];
         var results = have.Select(s => Evaluate(candidate, s, gear, profile, resistOffset ?? new Dictionary<string, double>())).ToList();
-        return slot.IsWeapon() ? results[0] with { Also = results[1..] } : results.MaxBy(r => r.Score);
+        return bySet ? results[0] with { Also = results[1..] } : results.MaxBy(r => r.Score);
     }
 
     private static GearResult Evaluate(ParsedItem candidate, GearSlot slot, IReadOnlyDictionary<GearSlot, ParsedItem> gear, BuildProfile profile,
@@ -216,10 +229,9 @@ public static class GearCompare
         var cur = gear.TryGetValue(slot, out var worn) ? GearStats.Of(worn, slot) : [];
         var next = GearStats.Of(candidate, slot);
         // 저항: 기억한 장비 전체 합계(+장비 밖 보정)에서 이 칸만 바꿨을 때. 상한을 넘는 부분은 0점.
-        // 무기 세트는 한 번에 하나만 쓴다: 2번 무기 칸을 바꿀 때만 2번 세트, 그 밖에는 1번 세트 저항을 센다(추정: 평소 1번 세트).
-        var otherSet = slot == GearSlot.Weapon2 ? GearSlot.Weapon : GearSlot.Weapon2;
+        // 무기 세트(무기·보조 손)는 한 번에 하나만 쓴다: 2번 세트 칸을 바꿀 때만 2번 세트, 그 밖에는 1번 세트 저항을 센다(추정: 평소 1번 세트).
         Dictionary<string, double> total = [];
-        foreach (var (s, item) in gear.Where(p => p.Key != otherSet))
+        foreach (var (s, item) in gear.Where(p => p.Key.SetSlots().Length == 0 || p.Key.IsSecondSet() == slot.IsSecondSet()))
         {
             foreach (var (k, x) in GearStats.Of(item, s)) if (GearStats.Elements.Contains(k)) total[k] = total.GetValueOrDefault(k) + x;
         }
@@ -312,9 +324,10 @@ public sealed class MyGear
     public List<string> ProblemFiles { get { lock (_gate) return [.. _unreadable, .. _kept]; } }
 
     /// <summary>기억: 반지는 빈 칸 → 없으면 오래된 칸을 바꾼다. 같은 텍스트면 그대로. 돌려주는 값은 저장한 칸.
-    /// 무기는 고른 칸(chosen: 1번·2번) → 안 골랐으면 같은 텍스트가 있는 칸(그대로) → 1번 무기.
+    /// 무기·보조 손은 고른 칸(chosen: 1번·2번) → 안 골랐으면 같은 텍스트가 있는 칸(그대로) → 1번.
     /// 호신부는 고른 칸(1~3) → 안 골랐으면 같은 호신부가 있는 칸(그대로) → 빈 칸 → 오래된 칸.</summary>
-    public GearSlot? Remember(string text, ParsedItem item, GearSlot? chosen = null, DateTime? now = null)
+    /// <param name="threeRings">반지를 3개 끼면 반지 3 까지 같은 규칙으로 쓴다. 아니면 1·2 만 쓴다.</param>
+    public GearSlot? Remember(string text, ParsedItem item, GearSlot? chosen = null, DateTime? now = null, bool threeRings = false)
     {
         if (GearSlots.Of(item) is not { } slot) return null;
         lock (_gate)
@@ -325,13 +338,19 @@ public sealed class MyGear
             GearSlot EmptyOrOldest(params GearSlot[] of) => of.MinBy(s => _slots.TryGetValue(s, out var e) ? e.SavedAt : DateTime.MinValue);
             if (slot.IsRing())
             {
-                if (Holding(t => t == text, GearSlot.Ring1, GearSlot.Ring2) is { } same) return same;
-                slot = EmptyOrOldest(GearSlot.Ring1, GearSlot.Ring2);
+                var rings = GearSlots.Rings(threeRings);
+                if (Holding(t => t == text, rings) is { } same) return same;
+                slot = EmptyOrOldest(rings);
             }
-            else if (slot.IsWeapon())
+            else if (slot.SetSlots() is { Length: > 0 } sets)
             {
-                if (chosen is { } c && c.IsWeapon()) slot = c;
-                else if (Holding(t => t == text, GearSlot.Weapon, GearSlot.Weapon2) is { } same) return same;
+                if (chosen is { } c && sets.Contains(c))
+                {
+                    // 한 템은 한 세트에만 낀다: 다른 세트 칸에 있던 같은 보조 손은 옮긴다
+                    if (c.IsOffhand()) foreach (var s in sets.Where(s => s != c && _slots.GetValueOrDefault(s)?.Text == text)) _slots.Remove(s);
+                    slot = c;
+                }
+                else if (Holding(t => t == text, sets) is { } same) return same;
             }
             else if (slot.IsCharm())
             {
@@ -353,10 +372,19 @@ public sealed class MyGear
         return Body(a).SequenceEqual(Body(b));
     }
 
-    /// <summary>기억하기 전에 물어야 하는 칸들(무기 1·2번, 호신부 1~3). 같은 템이 이미 한 칸에 있거나 칸이 하나뿐이면 빈 목록</summary>
-    public IReadOnlyList<GearSlot> SlotChoices(string text, ParsedItem item) =>
-        NeedsWeaponChoice(text, item) ? [GearSlot.Weapon, GearSlot.Weapon2]
-        : GearSlots.Of(item)?.IsCharm() == true && !Entries.Any(p => p.Key.IsCharm() && IsSame(p.Value.Text, text)) ? GearSlots.Charms : [];
+    /// <summary>기억하기 전에 물어야 하는 칸들(무기 1·2번, 보조 손 1·2번, 호신부 1~3). 같은 템이 이미 한 칸에 있거나 칸이 하나뿐이면 빈 목록.
+    /// 같은 보조 손이라도 1번에 있고 2번이 비었으면 묻는다: 보조 손이 한 칸이던 때 기억한 2번 세트 것이 1번에 있을 수 있어 옮길 수 있게.</summary>
+    public IReadOnlyList<GearSlot> SlotChoices(string text, ParsedItem item)
+    {
+        if (NeedsWeaponChoice(text, item)) return [GearSlot.Weapon, GearSlot.Weapon2];
+        if (GearSlots.Of(item)?.IsOffhand() == true)
+        {
+            var all = Entries;
+            var (first, second) = (all.GetValueOrDefault(GearSlot.Offhand)?.Text, all.GetValueOrDefault(GearSlot.Offhand2)?.Text);
+            return second == text || (first == text && second != null) ? [] : [GearSlot.Offhand, GearSlot.Offhand2];
+        }
+        return GearSlots.Of(item)?.IsCharm() == true && !Entries.Any(p => p.Key.IsCharm() && IsSame(p.Value.Text, text)) ? GearSlots.Charms : [];
+    }
 
     /// <summary>무기를 기억하기 전에 1번·2번 칸을 물어야 하는지: 무기이고 같은 텍스트가 어느 칸에도 없을 때</summary>
     public bool NeedsWeaponChoice(string text, ParsedItem item) =>
