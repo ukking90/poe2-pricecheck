@@ -64,13 +64,14 @@ internal static class Smoke
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         Directory.CreateDirectory(_out = Path.GetFullPath(args[0]));
         AppSettings.Folder = Path.Combine(Path.GetTempPath(), "poe2-smoke-" + Guid.NewGuid().ToString("N"));
-        bool onlyRegression = args.Contains("--regression") || args.Contains("--quitting");
+        bool onlyRegression = args.Contains("--regression") || args.Contains("--quitting"), onlySong = args.Contains("--song");
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.Startup += async (_, _) =>
         {
             try
             {
-                if (!onlyRegression)
+                if (onlySong) await Song.RunAll((name, view) => Save(name, view, 660, back: Brushes.White));
+                else if (!onlyRegression)
                 {
                     Settings();
                     Cookie();
@@ -80,10 +81,11 @@ internal static class Smoke
                     await Flasks();
                     GearFiles();
                     await Startup.RunAll((name, view) => Save(name, view, 660, back: Brushes.White));
+                    await Song.RunAll((name, view) => Save(name, view, 660, back: Brushes.White));
                     await EndToEnd();
                 }
                 if (args.Contains("--quitting")) await Quitting.Run(Item("ko_magic_boots"));
-                else await Regression.Run();
+                else if (!onlySong) await Regression.Run();
             }
             catch (Exception e) { Check("예외 없음", false, e.ToString()); }
             finally { try { Directory.Delete(AppSettings.Folder, true); } catch (IOException) { } }

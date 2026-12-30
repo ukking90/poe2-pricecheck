@@ -23,6 +23,7 @@
 1. `Directory.Build.props` 의 `<Version>` 을 올리고 `CHANGELOG.md` 에 `## 버전` 과 바뀐 점을 적는다.
 2. `windows/release.sh` — 시험 → 빌드 → 라이선스·개인 정보 검사 → 설치 파일·zip·업데이트 파일. `windows/dist/upload/` 에 모인다. **아무것도 올리지 않는다.**
 3. `windows/upload.sh` — 무엇을 어디에 올릴지 보여 주기만 한다. 정말 올리려면 push 한 뒤 `--really-upload` 를 붙인다. 그때도 초안(draft)으로만 올라간다.
+   올릴 파일 5개가 다 있고, `releases.win.json` 이 이번 버전의 묶음을 가리키고, 지금 커밋으로 만든 것(`dist/commit.txt`)일 때만 한다.
    올라간 파일의 이름·크기·SHA-256 을 이 컴퓨터의 것과 맞춰 보고, 빠지거나 덜 올라간 것은 다시 올린다. 끝내 안 맞으면 실패로 끝난다.
 4. `windows/upload.sh --publish` — 한 번 더 맞춰 보고 모두 같을 때만 공개한다. 공개해야 앱들이 새 버전을 본다. GitHub 화면에서 Publish 를 누르면 이 확인을 건너뛰게 된다.
    **공개하면 0.3.1 이상은 다음에 켤 때 저절로 그 버전이 된다.** 공개하기 전에 윈도우에서 켜지는지 본다.
@@ -52,7 +53,7 @@
 dotnet test windows/tests/PriceCore.Tests
 windows/tests/parity/run.sh             # Swift 계산부와 결과 비교(맥에서만, 거래소를 부르지 않음)
 windows/tests/update/run.sh <작업 폴더>  # 시험용 0.2.0~0.2.2 를 만들어 가짜 GitHub 에서 업데이트(Wine)
-windows/tests/upload/run.sh             # upload.sh 가 파일이 다 올라간 것을 확인한 뒤에만 공개하는지(가짜 gh)
+windows/tests/upload/run.sh             # upload.sh 가 지금 커밋으로 만든 파일이 다 올라간 것을 확인한 뒤에만 공개하는지(가짜 gh)
 windows/tests/update/real.sh <작업 폴더> 0.2.0 0.2.1   # 공개한 뒤: 진짜 GitHub 에서 앞 버전을 받아 깔고 뒤 버전으로 업데이트(Wine)
 dotnet run --project windows/src/PriceCli -- <템 텍스트 파일> [리그] [--detail]   # 실제 조회
 ```
@@ -62,7 +63,7 @@ dotnet run --project windows/src/PriceCli -- <템 텍스트 파일> [리그] [--
 | 위치 | 내용 |
 |---|---|
 | `src/PriceCore/` | 계산부(맥 앱 `Sources/PriceCore` 를 옮김). 화면과 무관 |
-| `src/PoE2PriceCheck/` | 트레이 앱(WPF). 복사 키 `CopyKeys.cs`, 클립보드 `ClipboardKeeper.cs`, 업데이트 `Updater.cs`, 윈도우 켤 때 저절로 시작 `StartAtLogin.cs` |
+| `src/PoE2PriceCheck/` | 트레이 앱(WPF). 복사 키 `CopyKeys.cs`, 클립보드 `ClipboardKeeper.cs`, 업데이트 `Updater.cs`, 윈도우 켤 때 저절로 시작 `StartAtLogin.cs`, 디바인 노래 `DivineSongPane.cs`(규칙은 `PriceCore/DivineSong.cs`) |
 | `src/PriceCli/` | 명령줄 도구. 적정가 실시간 검증(`--fair … --eval N --save`) |
 | `tests/PriceCore.Tests/` | 맥 시험 100건을 옮긴 것 + 새로 생긴 조각. 맥의 화면 시험 2건(글이 잘리는지)은 AppSmoke 에 있다 |
 | `tests/parity/` | Swift·C# 결과 비교 |

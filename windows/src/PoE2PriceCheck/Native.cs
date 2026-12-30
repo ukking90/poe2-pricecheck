@@ -104,6 +104,19 @@ internal static class Native
 
     public static bool IsDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
 
+    // 사용자의 폴더
+
+    public static readonly Guid FOLDERID_Documents = new("FDD39AD0-238F-46AF-ADB4-6C85480369C7"), FOLDERID_Downloads = new("374DE290-123F-4565-9164-39C4925E467B");
+    [DllImport("shell32.dll")] private static extern int SHGetKnownFolderPath(in Guid id, uint flags, IntPtr token, out IntPtr path);
+
+    /// <summary>윈도우가 알려 주는 자리. OneDrive 나 다른 드라이브로 옮겼으면 옮긴 자리다. 폴더가 없으면 null</summary>
+    public static string? KnownFolder(Guid id)
+    {
+        int result = SHGetKnownFolderPath(id, 0, IntPtr.Zero, out var path);
+        try { return result == 0 ? Marshal.PtrToStringUni(path) : null; }
+        finally { Marshal.FreeCoTaskMem(path); }
+    }
+
     // 클립보드
 
     public const uint CF_BITMAP = 2, CF_METAFILEPICT = 3, CF_PALETTE = 9, CF_UNICODETEXT = 13, CF_ENHMETAFILE = 14, CF_OWNERDISPLAY = 0x80;

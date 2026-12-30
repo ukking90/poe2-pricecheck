@@ -18,12 +18,12 @@ internal static class Startup
     private static void TaskManager(byte first) => Write(Approved, new byte[] { first, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8 });
     private static IEnumerable<DependencyObject> Walk(DependencyObject d) =>
         Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(d)).Select(i => VisualTreeHelper.GetChild(d, i)).SelectMany(c => Walk(c).Prepend(c));
-    private static SettingsWindow? Window => Application.Current.Windows.OfType<SettingsWindow>().FirstOrDefault();
+    internal static SettingsWindow? Window => Application.Current.Windows.OfType<SettingsWindow>().FirstOrDefault();
     private static T Part<T>(string text) where T : ContentControl => Walk(Window!).OfType<T>().First(b => b.Content is string s && s.StartsWith(text));
     private static CheckBox Box => Part<CheckBox>("윈도우 켤 때 저절로 시작");
-    private static bool Says(string text) => Walk(Window!).OfType<TextBlock>().Any(t => t.IsVisible && t.Text.Contains(text));
+    internal static bool Says(string text) => Walk(Window!).OfType<TextBlock>().Any(t => t.IsVisible && t.Text.Contains(text));
     /// <summary>마우스로 누른 것과 같은 길(체크가 바뀌고 Click 이 난다)</summary>
-    private static async Task Click(ButtonBase b) { typeof(ButtonBase).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(b, null); await Task.Delay(100); }
+    internal static async Task Click(ButtonBase b) { typeof(ButtonBase).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(b, null); await Task.Delay(100); }
 
     public static async Task RunAll(Action<string, UIElement> shot)
     {

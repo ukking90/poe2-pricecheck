@@ -34,6 +34,7 @@ install() { # 처음부터 깨끗하게 $1 버전 설치하고 켠다
   # 거래소를 부르지 않게 닿지 않는 주소를 넣어 둔다
   echo '{"league": "", "tradeHost": "127.0.0.1:9", "checkForUpdates": true, "previewSeconds": 7}' > "$data/settings.json"
   echo '{"slots":{"boots":{"savedAt":"2026-12-16T14:48:21Z","text":"내 장비"}},"version":1}' > "$data/my-gear.json"; echo 잠긴값 > "$data/poesessid.dat"
+  echo "사용자가 넣어 둔 노래" > "$data/divine-power.mp3"
   cp "$work/$1/upload/PoE2PriceCheck-win-Setup.exe" "$c/t/setup.exe"; wine 'C:\t\setup.exe' --silent; start "$exe"; }
 start() { "$WINE" "$1" >/dev/null 2>&1 & for _ in $(seq 60); do sleep 0.3; grep -q 켜짐 "$log" 2>/dev/null && break; done; }
 wait_log() { for _ in $(seq ${2:-100}); do sleep 0.3; grep -qF -- "$1" "$log" && return; done; } # 로그에 그 말이 나올 때까지(거의 ${2:-100}×0.3초)
@@ -44,10 +45,10 @@ listed() { "$WINE" reg query "$1" /v PoE2PriceCheck 2>/dev/null | tr -d '\r' | s
 boot() { stop; rm -f "$log"; wine wineboot; for _ in $(seq 60); do sleep 0.3; grep -q 켜짐 "$log" 2>/dev/null && break; done; } # 윈도우를 껐다 켠 것처럼: 시작 목록에 있는 것만 켜진다
 # 0.2.0 을 깔고 끈 다음, 그 뒤에 일어날 일을 정해 놓고($1) 새로 켠다
 fresh() { set_ "mode=ok&show=0.2.0"; install 0.2.0; stop; rm -f "$log" "$tmp/poe2-update-test/window.txt"; set_ "$1"; requests > /dev/null; start "$exe"; }
-kept() { check "$1" "$(cd "$data" && cat settings.json my-gear.json poesessid.dat | shasum)" "$before"; }
+kept() { check "$1" "$(cd "$data" && cat settings.json my-gear.json poesessid.dat divine-power.mp3 | shasum)" "$before"; }
 
 echo "== 설치와 확인"; set_ "mode=ok&show=0.2.0"; install 0.2.0
-before=$(cd "$data" && cat settings.json my-gear.json poesessid.dat | shasum)
+before=$(cd "$data" && cat settings.json my-gear.json poesessid.dat divine-power.mp3 | shasum)
 check "시작 메뉴 바로 가기" "$([[ -f "$menu" ]] && echo 있음)" 있음
 has "설치된 버전으로 켜짐" "$(cat "$log")" "[0.2.0] 켜짐 Idle"
 wait_log Checking 20; sleep 2
@@ -97,7 +98,7 @@ check "명령 없이, 하나만 떠 있음" "$(grep -c 명령 "$log") $(running)
 check "창을 열지 않음" "$(grep '창 \[' "$log")" ""
 check "화면이 멈춘 적 없음" "$(grep '화면 멈춤' "$log")" ""
 r=$(requests); check "새 버전 하나만 받음(저절로)" "$(head -1 <<<"$r" | tr ' ' '\n' | grep nupkg)" "PoE2PriceCheck-0.2.2-full.nupkg"; has "토큰을 보내지 않음(저절로)" "$r" "토큰: 없음"
-check "기록이 남지 않음" "$(ls "$data" | tr '\n' ' ')" "my-gear.json poesessid.dat settings.json "
+check "기록이 남지 않음" "$(ls "$data" | tr '\n' ' ')" "divine-power.mp3 my-gear.json poesessid.dat settings.json "
 
 # 게임이 앞에 있어도 하고, 게임은 앞에서 밀려나지 않는다
 set_ "mode=ok&show=0.2.0"; install 0.2.0; stop; rm -f "$log" "$tmp/poe2-update-test/window.txt"; set_ show=0.2.1
@@ -197,5 +198,5 @@ check "앱이 꺼지고 설치 폴더가 비워짐" "$(running) $(ls "$root" 2>/
 check "시작 메뉴에서 사라짐" "$([[ -e "$menu" ]] && echo 남음)" ""
 check "앱 목록에서 사라짐" "$("$WINE" reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\PoE2PriceCheck' /v DisplayVersion 2>/dev/null | grep -c DisplayVersion)" 0
 check "시작 목록에서도 사라짐" "$(listed "$runkey")$(listed "$approved")" ""
-check "설정과 내 장비는 남고 로그인 값은 지워짐" "$(ls "$data" | tr '\n' ' ')" "my-gear.json settings.json "
+check "설정과 내 장비, 넣어 둔 노래는 남고 로그인 값은 지워짐" "$(ls "$data" | tr '\n' ' ')" "divine-power.mp3 my-gear.json settings.json "
 echo; [[ $fail == 0 ]] && echo "모두 통과" || echo "실패 ${fail}건"; exit $fail

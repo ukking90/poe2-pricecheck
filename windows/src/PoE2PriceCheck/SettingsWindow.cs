@@ -35,6 +35,7 @@ internal sealed class SettingsWindow : Window
     private readonly PasswordBox _cookie = new() { Width = 190, VerticalContentAlignment = VerticalAlignment.Center };
     private readonly TextBlock _cookieState = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly Button _cookieSave, _cookieDelete;
+    internal readonly DivineSongPane Song;
 
     /// <param name="changed">설정이 바뀌어 저장한 뒤 부른다</param>
     /// <param name="forget">이 앱이 남긴 것을 모두 지우고 끈다</param>
@@ -69,6 +70,7 @@ internal sealed class SettingsWindow : Window
         _startAtLogin.Click += (_, _) => SetStart(_startAtLogin.IsChecked == true);
         _checkNow = Button("지금 확인", () => _ = _updater.Check());
         _updateNow = Button("업데이트", updateNow);
+        Song = new DivineSongPane(_s, this, Say, Button, Quiet, Warn);
 
         Build(forget);
         FillLeagues([]);
@@ -79,8 +81,9 @@ internal sealed class SettingsWindow : Window
         _updater.Changed += RefreshUpdate;
         RefreshUpdate();
         RefreshStart();
-        Activated += (_, _) => RefreshStart(); // 작업 관리자에서 바꾸고 돌아왔을 수 있다
-        Closed += (_, _) => { StopRecording(); _updater.Changed -= RefreshUpdate; };
+        _ = Song.Refresh();
+        Activated += (_, _) => { RefreshStart(); _ = Song.Refresh(); }; // 작업 관리자나 게임 폴더에서 바꾸고 돌아왔을 수 있다
+        Closed += (_, _) => { StopRecording(); Song.Stop(); _updater.Changed -= RefreshUpdate; };
         Loaded += (_, _) => _ = LoadLeagues();
     }
 
@@ -123,6 +126,14 @@ internal sealed class SettingsWindow : Window
         Line("반지 3개", _threeRings);
         Line("캐릭터 창 저항(%)", Small("불"), _resist[0], Small("냉기"), _resist[1], Small("번개"), _resist[2]);
         Note("캐릭터 창의 원소 저항을 넣으면 패시브·액트 감소까지 맞춰 비교합니다. 비우면 기억한 장비 합계만 씁니다. 넣은 뒤 장비를 바꿨다면 다시 넣어 주세요.");
+        Section("디바인 노래");
+        Line("상태", Song.State);
+        Line("노래", Song.SongName, Song.Pick, Song.Play);
+        Line("게임 폴더", Song.FolderName, Song.PickFolder);
+        Line("내 컴퓨터 필터", Song.Filters);
+        Line("", Song.Set, Song.Unset);
+        Note("디바인 오브처럼 가장 좋은 템의 소리(소리 6)를 내 mp3 로 바꿉니다. 노래 줄은 체크한 필터에만 넣고, 고치기 전에 백업합니다. "
+            + "온라인 필터는 앱이 고칠 수 없어요. 필터에 divine-power.mp3 를 쓰는 줄이 있어야 노래가 나요.");
         Section("로그인 쿠키(선택)");
         Line("POESESSID", _cookie, _cookieSave, _cookieDelete, _cookieState);
         Note("거래소가 로그인을 요구할 때만 넣으세요. 값은 이 윈도우 계정만 풀 수 있게 암호화해 두고(DPAPI) 화면·로그에 다시 보이지 않습니다.");
@@ -132,10 +143,11 @@ internal sealed class SettingsWindow : Window
             if (MessageBox.Show(this, "설정, 기억한 내 장비, 배운 옵션 비중, 로그인 값, 시작 앱 등록을 모두 지우고 앱을 끕니다. 되돌릴 수 없어요.", Title,
                                 MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) == MessageBoxResult.OK) forget();
         }));
-        Note("제거만 하면 설정과 내 장비는 남습니다(다시 깔면 그대로). 로그인 값과 시작 앱 등록은 제거할 때 함께 지웁니다.");
+        Note("제거만 하면 설정과 내 장비는 남습니다(다시 깔면 그대로). 로그인 값과 시작 앱 등록은 제거할 때 함께 지웁니다. "
+            + "게임 폴더에 넣은 디바인 노래는 어느 쪽으로도 지워지지 않으니, 먼저 [빼기]를 눌러 주세요.");
 
         var apply = Button("적용", Apply);
-        (apply.IsDefault, apply.MinWidth) = (true, 90);
+        (apply.IsDefault, apply.MinWidth, apply.VerticalAlignment, _message.Margin) = (true, 90, VerticalAlignment.Bottom, new(0, 0, 12, 0)); // 결과가 여러 줄일 수 있다
         var bottom = new DockPanel { Margin = new(20, 10, 20, 14) };
         DockPanel.SetDock(apply, Dock.Right);
         bottom.Children.Add(apply);

@@ -32,6 +32,13 @@ public sealed class AppSettings
     /// <summary>내 장비: 반지를 3개 끼는지(리추얼리스트 「펼쳐진 손가락」). 끄면 반지는 두 칸</summary>
     public bool ThreeRings { get; set; }
 
+    /// <summary>디바인 노래: 고른 mp3 의 자리(비면 기본 노래)</summary>
+    public string DivineSong { get; set; } = "";
+    /// <summary>디바인 노래: 직접 고른 게임 사용자 폴더(비면 문서 폴더에서 찾음)</summary>
+    public string DivineFolder { get; set; } = "";
+    /// <summary>디바인 노래: 게임 폴더마다 앱이 넣은 노래. 뺄 때 쓴다</summary>
+    public Dictionary<string, DivineSong.Copied> DivineCopied { get; set; } = [];
+
     /// <summary>새 버전이 나왔는지 GitHub 에 물어볼지(켤 때와 하루 한 번). 켤 때 있으면 저절로 업데이트한다</summary>
     public bool CheckForUpdates { get; set; } = true;
 

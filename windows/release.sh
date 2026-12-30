@@ -27,6 +27,10 @@ notes=${NOTES:-$(awk -v v="## $version" '$0 == v {on = 1; next} /^## / {on = 0} 
 
 [[ "${1:-}" == "--skip-tests" ]] || dotnet test "$here/tests/PriceCore.Tests" -v q
 
+# 무엇으로 만들었는지 적어 두면 upload.sh 가 지금 커밋과 맞춰 본다. 커밋하지 않은 변경이 있으면 커밋과 같지 않다고 적는다
+state() { git -C "$root" rev-parse HEAD 2>/dev/null || return 0; [[ -z "$(git -C "$root" status --porcelain)" ]] || echo "+ 커밋하지 않은 변경"; }
+made_from=$(state)
+
 rm -rf "$dist"; mkdir -p "$dist/upload"
 app="$dist/app"
 dotnet publish "$here/src/PoE2PriceCheck" "${props[@]}" -p:PublishReadyToRun=true -o "$app"
@@ -66,6 +70,7 @@ for name in ["releases.win.json", asset["FileName"], "PoE2PriceCheck-win-Setup.e
 PY
 python3 "$here/tools/check_release.py" "$dist/upload"
 (cd "$dist/upload" && shasum -a 256 *.exe *.zip *.nupkg > SHA256SUMS.txt)
+[[ "$(state)" == "$made_from" ]] && echo "$made_from" > "$dist/commit.txt" || echo "만드는 사이에 바뀜" > "$dist/commit.txt"
 ls -l "$dist/upload"; cat "$dist/upload/SHA256SUMS.txt"
 if [[ "$repo" == *__* ]]; then
   echo; echo "주의: 저장소 주소(Directory.Build.props 의 UpdateRepository)가 아직 임시값이라, 이 빌드는 새 버전을 확인하지 않습니다. 나눠 주기 전에 주소를 정하고 다시 만드세요."
